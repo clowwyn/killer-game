@@ -267,37 +267,37 @@ export function HomeScreen({
               onClearError();
             }}
           />
-          <Button
-            variant="outline"
-            size="default"
-            className="h-11 w-full min-w-0 px-2.5 text-[12.5px]"
-            disabled={busy}
-            onClick={() => {
-              onClearError();
-              onHostTogether(hostName);
-            }}
-          >
-            <Volume2 aria-hidden />
-            <span className="truncate">{busy ? 'Opening…' : 'Play Together (in-person)'}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="default"
-            className="h-11 w-full min-w-0 px-2.5 text-[12.5px]"
-            disabled={busy}
-            onClick={() => {
-              onClearError();
-              onHostPlayers(hostName);
-            }}
-          >
-            <Crown aria-hidden />
-            <span className="truncate">{busy ? 'Opening…' : 'Host & Play (Online)'}</span>
-          </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"
               size="default"
-              className="h-11 min-w-0 px-2.5 text-[12.5px]"
+              className="h-11 min-w-0 gap-1 px-1.5 text-[10.5px]"
+              disabled={busy}
+              onClick={() => {
+                onClearError();
+                onHostTogether(hostName);
+              }}
+            >
+              <Volume2 aria-hidden />
+              <span className="truncate">{busy ? 'Openingâ€¦' : 'Play Together (in-person)'}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="default"
+              className="h-11 min-w-0 gap-1 px-1.5 text-[10.5px]"
+              disabled={busy}
+              onClick={() => {
+                onClearError();
+                onHostPlayers(hostName);
+              }}
+            >
+              <Crown aria-hidden />
+              <span className="truncate">{busy ? 'Openingâ€¦' : 'Host & Play (Online)'}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="default"
+              className="h-11 min-w-0 gap-1 px-1.5 text-[10.5px]"
               disabled={busy}
               onClick={() => {
                 onClearError();
@@ -305,12 +305,12 @@ export function HomeScreen({
               }}
             >
               <Crown aria-hidden />
-              <span className="truncate">{busy ? 'Opening…' : 'Host as Arbiter'}</span>
+              <span className="truncate">{busy ? 'Openingâ€¦' : 'Host as Arbiter'}</span>
             </Button>
             <Button
               variant="outline"
               size="default"
-              className="h-11 min-w-0 px-2.5 text-[12.5px]"
+              className="h-11 min-w-0 gap-1 px-1.5 text-[10.5px]"
               disabled={busy}
               onClick={() => {
                 onClearError();
