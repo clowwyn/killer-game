@@ -1,4 +1,5 @@
-import { CircleHelp, LogOut, MoonStar, ShieldCheck } from 'lucide-react';
+import { CircleHelp, LogOut, ShieldCheck } from 'lucide-react';
+import killerMark from '@/assets/killer-mark.png';
 import { cn } from '@/lib/utils';
 
 interface AppBarProps {
@@ -11,11 +12,8 @@ export function AppBar({ onHelp, onLeave, title = 'Killer' }: AppBarProps) {
   return (
     <header className="relative z-[2] flex items-center justify-between gap-2 px-4 pb-1.5 pt-4 max-[520px]:pt-[calc(14px+env(safe-area-inset-top))]">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div
-          aria-hidden="true"
-          className="grid size-9 flex-none place-items-center rounded-xl border border-gold/25 bg-[linear-gradient(140deg,oklch(0.42_0.15_25),oklch(0.18_0.025_25))] text-[oklch(0.88_0.14_85)] shadow-[0_8px_20px_-8px_oklch(0.55_0.2_25/0.8)]"
-        >
-          <MoonStar className="size-[18px]" />
+        <div className="size-9 flex-none overflow-hidden rounded-xl border border-gold/25 shadow-[0_8px_20px_-8px_oklch(0.55_0.2_25/0.8)]">
+          <img src={killerMark} alt="" draggable={false} className="size-full object-cover" />
         </div>
         <span className="truncate text-[16px] font-semibold leading-none tracking-[-0.02em]">
           {title}

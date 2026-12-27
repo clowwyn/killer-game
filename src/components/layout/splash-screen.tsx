@@ -1,5 +1,5 @@
-import { MoonStar } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import killerMark from '@/assets/killer-mark.png';
 import { iosEase, iosPopSpring, iosSheetSpring } from '@/lib/motion';
 
 interface SplashScreenProps {
@@ -72,16 +72,13 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
               />
             ))}
 
-          {/* Placeholder logo tile — swap for real artwork later */}
-          <div
+          <img
             data-splash-logo
-            className="relative grid size-[140px] place-items-center rounded-[32px] border border-gold/30 bg-[linear-gradient(145deg,oklch(0.46_0.18_25),oklch(0.16_0.025_25))] shadow-[0_34px_80px_-24px_oklch(0.58_0.21_25/0.85),0_12px_30px_-12px_#000]"
-          >
-            <MoonStar className="size-16 text-[oklch(0.88_0.14_85)]" aria-hidden />
-            <span className="absolute bottom-4 font-mono text-[8px] font-semibold uppercase tracking-[0.18em] text-gold/70">
-              Art placeholder
-            </span>
-          </div>
+            src={killerMark}
+            alt=""
+            draggable={false}
+            className="relative size-[140px] rounded-[32px] object-cover shadow-[0_34px_80px_-24px_oklch(0.58_0.21_25/0.85),0_12px_30px_-12px_#000]"
+          />
         </motion.div>
 
         <motion.h1

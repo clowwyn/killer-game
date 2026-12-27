@@ -62,13 +62,26 @@ The home screen is **Who's playing?** (same layout as One Impostor's setup):
   `?party=CODE` lands on that same page with the code auto-filled and your last name
   pre-filled; the code stays in the address bar while you're in the party.
 
-The palette is warm **black + crimson red + gold** (no purple). All artwork is still a
-placeholder.
+The palette is warm **black + crimson red + gold** (no purple).
+
+### App icon & logo
+
+The generated Killer artwork (`src/assets/dd7195b9-….png`) is used everywhere:
+
+- App bar logo and launch splash logo (`src/assets/killer-mark.png`, 512px)
+- PWA / installed app icons: `public/icons/icon-192.png`, `icon-512.png`, and a padded
+  `maskable-512.png` (80% art centered on `#070607` so Android/PWA masks never crop the
+  rounded border)
+- `public/favicon.png` (192px) and `public/apple-touch-icon.png` (180px)
+- Full source artwork: `public/killer.png` (1254px)
+- `vite.config.ts` now includes `vite-plugin-pwa` (manifest, standalone portrait,
+  black theme `#070607`, offline Workbox precache); the service worker is registered in
+  `src/main.tsx` for web builds.
 
 ### Launch splash
 
-Every page load plays the same launch splash animation as One Impostor: the placeholder
-logo springs in over pulsing rings, the **Killer** wordmark and *Pass & play party game*
+Every page load plays the same launch splash animation as One Impostor: the Killer icon
+springs in over pulsing rings, the **Killer** wordmark and *Pass & play party game*
 tagline rise in, and a slim loader sweeps with *Shuffling the roles*. It auto-dismisses
 after ~2.3s (0.9s with reduced motion), can be skipped with a tap, and the app underneath
 stays inert/hidden from assistive tech until it's gone.
@@ -194,18 +207,19 @@ Results:
 Terminal screens give the Arbiter **New game** (new roles, same room) and
 **Back to lobby**.
 
-## What's a placeholder
+## What's still a placeholder
 
-All artwork is intentionally a placeholder for now:
+The app icon/logo is now real artwork (see **App icon & logo** above). Role card art is
+still placeholder for now:
 
-- `src/features/game/art.tsx` — dashed `ArtPlaceholder` boxes (home hero).
+- `src/features/game/art.tsx` — dashed `ArtPlaceholder` box (home hero, if used).
 - `src/features/game/role-card.tsx` — dashed "Role art placeholder" panel on
   role cards.
-- `src/components/layout/app-bar.tsx` — CSS square with a moon icon instead of
-  a logo image.
 - Avatars are colored initials (`player-avatar.tsx`).
 
-Drop real images into `src/assets/` later and replace those components.
+Drop real role images into `src/assets/` later and replace those components. There is
+no Capacitor Android shell in `killer-game` yet — the icons above cover the web build and
+installed PWA; an APK would need Capacitor added first.
 
 ## Project structure
 
