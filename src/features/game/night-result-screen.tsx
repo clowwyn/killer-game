@@ -33,7 +33,8 @@ export function NightResultScreen({
 
   const outcome = view.lastNight;
   if (!outcome) return null;
-  const isArbiter = view.transportRole === 'arbiter';
+  const isHost = view.isHost;
+  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
 
   if (!awake) {
     return (
@@ -68,7 +69,7 @@ export function NightResultScreen({
       className="flex flex-[1_0_auto] flex-col gap-3.5"
     >
       <OutcomeBody view={view} outcome={outcome} />
-      {isArbiter ? (
+      {isHost ? (
         <ArbiterNightResultActions
           outcome={outcome}
           onContinueToVote={onContinueToVote}
@@ -81,7 +82,7 @@ export function NightResultScreen({
         <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
           {outcome.kind === 'saved' ||
           (outcome.kind === 'died' && !outcome.killerWins) ? (
-            <WaitingPill>Waiting for the arbiter to continue to discussion…</WaitingPill>
+            <WaitingPill>Waiting for the {hostLabel} to continue to discussion…</WaitingPill>
           ) : null}
         </div>
       )}

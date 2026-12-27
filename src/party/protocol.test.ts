@@ -8,6 +8,7 @@ import {
   emptyNightTargets,
   MIN_PLAYERS,
   nextNightStep,
+  nightActionCandidates,
   policeActs,
   resolveVoteRound,
   runoffVoters,
@@ -64,12 +65,16 @@ describe('night resolution', () => {
     expect(result.nextAlive).toEqual(ALIVE5);
   });
 
-  it('Killer targets the Doctor first-hand: Doctor action is skipped even if guessed', () => {
-    // Killer (0) kills Doctor (1). Doctor's registered target (1 = self) is ignored.
-    expect(doctorActs(ROLES, ALIVE5, targets(1, null, 0))).toBe(false);
-    const result = evaluateNight(ROLES, ALIVE5, targets(1, 1, null));
-    expect(result.outcome).toEqual({ kind: 'died', victim: 1, killerWins: false });
-    expect(result.nextAlive[1]).toBe(false);
+  it('Killer targets the Doctor first-hand: Doctor wakes and can save themself', () => {
+    // Killer (0) targets Doctor (1). The Doctor still wakes; choosing themself revives them.
+    expect(doctorActs(ROLES, ALIVE5, targets(1, null, 0))).toBe(true);
+    const saved = evaluateNight(ROLES, ALIVE5, targets(1, 1, null));
+    expect(saved.outcome).toEqual({ kind: 'saved', victim: 1, doctor: 1 });
+    expect(saved.nextAlive).toEqual(ALIVE5);
+    // Choosing someone else instead fails and the Doctor dies.
+    const missed = evaluateNight(ROLES, ALIVE5, targets(1, 4, null));
+    expect(missed.outcome).toEqual({ kind: 'died', victim: 1, killerWins: false });
+    expect(missed.nextAlive[1]).toBe(false);
     // Police still acts (alive, not targeted) and can catch the Killer that night.
     expect(policeActs(ROLES, ALIVE5, targets(1, null, 0))).toBe(true);
     expect(evaluateNight(ROLES, ALIVE5, targets(1, null, 0)).outcome).toEqual({
@@ -103,6 +108,12 @@ describe('night resolution', () => {
     expect(result.nextAlive).toEqual([true, false, true, false, false]);
   });
 
+  it('night candidates: Killer and Police cannot target themselves; Doctor can', () => {
+    expect(nightActionCandidates('killer', ALIVE5, 0)).toEqual([1, 2, 3, 4]);
+    expect(nightActionCandidates('police', ALIVE5, 2)).toEqual([0, 1, 3, 4]);
+    expect(nightActionCandidates('doctor', ALIVE5, 1)).toEqual([0, 1, 2, 3, 4]);
+  });
+
   it('nextNightStep walks Killer -> Doctor -> Police -> done and skips unavailable roles', () => {
     const steps = emptyNightTargets();
     expect(nextNightStep(ROLES, ALIVE5, steps)).toBe('killer');
@@ -110,8 +121,9 @@ describe('night resolution', () => {
     expect(nextNightStep(ROLES, ALIVE5, t)).toBe('doctor');
     expect(nextNightStep(ROLES, ALIVE5, targets(3, 4, null))).toBe('police');
     expect(nextNightStep(ROLES, ALIVE5, targets(3, 4, 0))).toBe('done');
-    // Killing doctor skips doctor and goes to police.
-    expect(nextNightStep(ROLES, ALIVE5, targets(1, null, null))).toBe('police');
+    // Targeting the Doctor still runs the Doctor step first, then Police.
+    expect(nextNightStep(ROLES, ALIVE5, targets(1, null, null))).toBe('doctor');
+    expect(nextNightStep(ROLES, ALIVE5, targets(1, 1, null))).toBe('police');
     // Killing police runs doctor then skips police.
     expect(nextNightStep(ROLES, ALIVE5, targets(2, null, null))).toBe('doctor');
     expect(nextNightStep(ROLES, ALIVE5, targets(2, 4, null))).toBe('done');

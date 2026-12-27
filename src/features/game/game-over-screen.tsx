@@ -23,6 +23,8 @@ export function GameOverScreen({
   if (!info) return null;
   const killerName = view.players[info.killer] ?? 'The Killer';
   const isArbiter = view.transportRole === 'arbiter';
+  const isHost = view.isHost;
+  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
   const isKiller = view.transportRole === 'player' && view.you === info.killer;
 
   return (
@@ -104,7 +106,7 @@ export function GameOverScreen({
         )}
       </motion.div>
 
-      {isArbiter ? (
+      {isHost ? (
         <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
           <Button size="lg" onClick={onNewGame}>
             <RefreshCw aria-hidden />
@@ -117,7 +119,7 @@ export function GameOverScreen({
         </div>
       ) : (
         <div className="mt-auto pt-3 pb-[env(safe-area-inset-bottom)]">
-          <WaitingPill>Waiting for the arbiter to start a new game…</WaitingPill>
+          <WaitingPill>Waiting for the {hostLabel} to start a new game…</WaitingPill>
         </div>
       )}
     </section>

@@ -1,6 +1,7 @@
 import { shuffled } from '@/lib/random';
 
 export type RoleId = 'killer' | 'doctor' | 'police' | 'civilian';
+export type PartyMode = 'arbiter' | 'players';
 export type Phase =
   | 'lobby'
   | 'roles'
@@ -30,7 +31,7 @@ export const ROLE_INFO: Record<
   doctor: {
     label: 'Doctor',
     tagline: 'You decide who sees morning.',
-    instruction: 'Each night, guess who the Killer targeted. Point to that player to revive them.',
+    instruction: 'Each night, guess who the Killer targeted. Point to that player to revive them — even yourself.',
   },
   police: {
     label: 'Police',
@@ -134,19 +135,25 @@ export function emptyNightTargets(): NightTargets {
   return { killer: null, doctor: null, police: null };
 }
 
-/** Doctor wakes only while alive and not the Killer's first-hand target. */
+/** Doctor wakes while alive — even if the Killer targeted them, they can save themself. */
 export function doctorActs(
   roles: RoleId[],
   alive: boolean[],
   targets: NightTargets,
 ): boolean {
   const doctor = roles.indexOf('doctor');
-  return (
-    doctor >= 0 &&
-    !!alive[doctor] &&
-    targets.killer !== null &&
-    targets.killer !== doctor
-  );
+  return doctor >= 0 && !!alive[doctor] && targets.killer !== null;
+}
+
+/** Players the given night role may target (Killer/Police can't target self; Doctor can). */
+export function nightActionCandidates(
+  role: RoleId,
+  alive: boolean[],
+  you: number,
+): number[] {
+  const aliveIndices = alive.flatMap((isAlive, index) => (isAlive ? [index] : []));
+  if (role === 'doctor') return aliveIndices;
+  return aliveIndices.filter((index) => index !== you);
 }
 
 /** Police wakes only while alive and not the Killer's first-hand target. */
@@ -184,7 +191,8 @@ export interface NightEvaluation {
 /**
  * Resolve the night from the three registered targets.
  * - Police guessing the Killer ends the game for the innocents.
- * - Doctor guessing the Killer's target revives them (nobody dies).
+ * - Doctor guessing the Killer's target revives them (nobody dies) — including
+ *   when the Killer targeted the Doctor and the Doctor points to themself.
  * - Otherwise the target dies; if only two players remain with the Killer alive,
  *   the Killer wins.
  * If the Killer targeted themself, the Killer dies.
@@ -205,7 +213,7 @@ export function evaluateNight(
     };
   }
 
-  const doctorActive = doctor >= 0 && alive[doctor] && victim !== doctor;
+  const doctorActive = doctor >= 0 && alive[doctor];
   const policeActive = police >= 0 && alive[police] && victim !== police;
   const saved = doctorActive && targets.doctor === victim;
   const caught = policeActive && targets.police === killer;
@@ -422,13 +430,19 @@ export interface GameOverInfo {
 export interface GuestSnapshot {
   code: string;
   phase: Phase;
+  /** Hosting mode: arbiter-hosted or player-hosted (no separate arbiter). */
+  mode?: PartyMode;
   players: string[];
   you: number;
   alive: boolean[];
   round: number;
   /** The recipient's own role (never other players' roles). */
   role?: RoleId | null;
+  /** Player-run night: true when this recipient is the role whose turn it is. */
+  canAct?: boolean;
   ready?: number[];
+  /** Player-hosted night: which role is currently acting (step). */
+  nightStep?: NightStep | null;
   /** Only after night results / at game over. */
   lastNight?: NightOutcome | null;
   /** Only after vote results / at game over. */
@@ -444,6 +458,9 @@ export interface GuestSnapshot {
 /** Normalized view driving the screens for both the arbiter and players. */
 export interface PartyView {
   transportRole: 'arbiter' | 'player';
+  /** True on the host device (arbiter, or the player-host in `players` mode). */
+  isHost: boolean;
+  mode: PartyMode;
   code: string;
   phase: Phase;
   players: string[];
@@ -454,6 +471,8 @@ export interface PartyView {
   ready: number[];
   /** Player's own role; null for the arbiter. */
   role: RoleId | null;
+  /** Player-run night: true when this player must choose a night target now. */
+  canAct: boolean;
   /** Arbiter night wizard state (null for players / outside night). */
   nightStep: NightStep | null;
   nightTargets: NightTargets | null;
@@ -472,6 +491,7 @@ export interface PartyView {
 export type ClientMessage =
   | { t: 'hello'; name: string; clientId: string }
   | { t: 'ready' }
+  | { t: 'nightAction'; target: number }
   | { t: 'vote'; target: number }
   | { t: 'leave' }
   | { t: 'ping' };

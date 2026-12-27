@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { PlayerAvatar } from '@/features/game/player-avatar';
 import { cn } from '@/lib/utils';
 import { MIN_PLAYERS, ROLE_INFO } from '@/party/protocol';
+import { loadPlayerName } from '@/party/useParty';
 
 interface HomeScreenProps {
   players: string[];
@@ -31,6 +32,7 @@ interface HomeScreenProps {
   onClearError: () => void;
   onStartGame: () => void;
   onHost: () => void;
+  onHostPlayers: (hostName: string) => void;
   onJoinClick: () => void;
 }
 
@@ -50,10 +52,12 @@ export function HomeScreen({
   onClearError,
   onStartGame,
   onHost,
+  onHostPlayers,
   onJoinClick,
 }: HomeScreenProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState('');
+  const [hostName, setHostName] = useState(() => loadPlayerName());
   const enough = players.length >= MIN_PLAYERS;
 
   const add = (event?: FormEvent) => {
@@ -242,9 +246,36 @@ export function HomeScreen({
             </span>
             Play with other devices
           </CardTitle>
-          <CardDescription>Everyone uses their own phone — web or app.</CardDescription>
+          <CardDescription>
+            Everyone uses their own phone. Host as Arbiter runs the room; Host &amp; play
+            gives you a role too.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-2.5">
+          <Input
+            id="setup-host-name"
+            value={hostName}
+            maxLength={20}
+            autoComplete="off"
+            placeholder="Your name (to host & play)"
+            onChange={(event) => {
+              setHostName(event.target.value);
+              onClearError();
+            }}
+          />
+          <Button
+            variant="outline"
+            size="default"
+            className="h-11 w-full min-w-0 px-2.5 text-[12.5px]"
+            disabled={busy}
+            onClick={() => {
+              onClearError();
+              onHostPlayers(hostName);
+            }}
+          >
+            <Crown aria-hidden />
+            <span className="truncate">{busy ? 'Opening…' : 'Host & play (no Arbiter)'}</span>
+          </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"

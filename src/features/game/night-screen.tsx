@@ -15,43 +15,234 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlayerAvatar } from '@/features/game/player-avatar';
 import { WaitingPill } from '@/features/game/ui';
 import { cn } from '@/lib/utils';
-import type { NightStep, PartyView, RoleId } from '@/party/protocol';
+import {
+  nightActionCandidates,
+  type NightStep,
+  type PartyView,
+  type RoleId,
+} from '@/party/protocol';
 
 interface NightScreenProps {
   view: PartyView;
   onSubmit: (step: Exclude<NightStep, 'done'>, target: number) => void;
+  onAct: (target: number) => void;
   onComplete: () => void;
 }
 
-export function NightScreen({ view, onSubmit, onComplete }: NightScreenProps) {
+export function NightScreen({ view, onSubmit, onAct, onComplete }: NightScreenProps) {
   if (view.transportRole === 'arbiter') {
     return <ArbiterNight view={view} onSubmit={onSubmit} onComplete={onComplete} />;
   }
+  if (
+    view.mode === 'players' &&
+    view.canAct &&
+    view.nightStep &&
+    view.nightStep !== 'done'
+  ) {
+    return <PlayerNightAction view={view} step={view.nightStep} onAct={onAct} />;
+  }
+  return <PlayerNightSleep view={view} />;
+}
+
+function PlayerNightSleep({ view }: { view: PartyView }) {
   const alive = view.you >= 0 && view.alive[view.you];
+  const civilian = alive && view.role === 'civilian';
+  const heading = !alive ? 'Spectating' : civilian ? 'Asleep' : 'Goodnight.';
+  const text = !alive
+    ? 'You are dead. The night goes on without you — stay quiet until morning.'
+    : civilian
+      ? view.mode === 'players'
+        ? 'You are a Civilian. You have no night action — stay asleep until morning.'
+        : 'You have no night action. Stay asleep and wait for the Arbiter to wake everyone.'
+      : view.mode === 'players'
+        ? 'Keep your eyes closed. Your phone will wake you when it is your turn to act.'
+        : 'Close your eyes. Stay on this screen and wait for the Arbiter to wake everyone.';
+
   return (
     <section
       aria-label={alive ? 'Night' : 'Spectator'}
       data-party-phase="night"
       data-party-role="player"
       data-player-alive={alive ? 'true' : 'false'}
+      data-can-act="false"
+      data-night-step="asleep"
       className="flex flex-[1_0_auto] flex-col items-center justify-center gap-4 text-center"
     >
       <div className="grid size-20 place-items-center rounded-[26px] border border-border bg-[radial-gradient(circle_at_30%_20%,oklch(0.34_0.12_25/0.55),oklch(0.15_0.02_25/0.9))] text-primary shadow-[0_18px_36px_-16px_#000]">
         {alive ? <MoonStar className="size-9" aria-hidden /> : <Ghost className="size-9" aria-hidden />}
       </div>
       <div className="flex flex-col gap-2 px-4">
-        <h2 className="text-[30px] font-semibold leading-[1.05] tracking-[-0.04em]">
-          {alive ? 'Goodnight.' : 'Spectating'}
-        </h2>
-        <p className="max-w-[300px] text-[13px] leading-snug text-muted-foreground">
-          {alive
-            ? 'Close your eyes. Stay on this screen and wait for the Arbiter to wake everyone.'
-            : 'You are dead. The night goes on without you — stay quiet until morning.'}
-        </p>
+        <h2 className="text-[30px] font-semibold leading-[1.05] tracking-[-0.04em]">{heading}</h2>
+        <p className="max-w-[310px] text-[13px] leading-snug text-muted-foreground">{text}</p>
       </div>
       <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.02] px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
         <Sparkles className="size-3" aria-hidden />
         Night {view.round}
+      </div>
+    </section>
+  );
+}
+
+const PLAYER_NIGHT_META: Record<
+  Exclude<NightStep, 'done'>,
+  {
+    label: string;
+    title: string;
+    question: string;
+    help: string;
+    confirm: string;
+    icon: LucideIcon;
+    tone: string;
+  }
+> = {
+  killer: {
+    label: 'Killer',
+    title: 'Killer wakes',
+    question: 'Who do you want to eliminate tonight?',
+    help: 'Choose one living player. They die at dawn unless the Doctor revives them.',
+    confirm: 'Confirm kill',
+    icon: Skull,
+    tone: 'text-[oklch(0.68_0.21_22)] border-[oklch(0.68_0.21_22/0.45)] bg-[oklch(0.68_0.21_22/0.1)]',
+  },
+  doctor: {
+    label: 'Doctor',
+    title: 'Doctor wakes',
+    question: 'Who do you want to revive tonight?',
+    help: 'Guess who the Killer chose. You can choose yourself — if the Killer targeted you, you will be revived.',
+    confirm: 'Confirm revive',
+    icon: HeartPulse,
+    tone: 'text-[oklch(0.79_0.16_150)] border-[oklch(0.79_0.16_150/0.42)] bg-[oklch(0.79_0.16_150/0.1)]',
+  },
+  police: {
+    label: 'Police',
+    title: 'Police wakes',
+    question: 'Who do you want to catch tonight?',
+    help: 'Guess the Killer. If you name them, the town wins immediately.',
+    confirm: 'Confirm accusation',
+    icon: Shield,
+    tone: 'text-[oklch(0.72_0.16_255)] border-[oklch(0.72_0.16_255/0.45)] bg-[oklch(0.72_0.16_255/0.1)]',
+  },
+};
+
+function PlayerNightAction({
+  view,
+  step,
+  onAct,
+}: {
+  view: PartyView;
+  step: Exclude<NightStep, 'done'>;
+  onAct: (target: number) => void;
+}) {
+  const meta = PLAYER_NIGHT_META[step];
+  const Icon = meta.icon;
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSelected(null);
+  }, [step, view.round]);
+
+  const candidates = nightActionCandidates(step, view.alive, view.you);
+
+  return (
+    <section
+      aria-label={`${meta.label} night action`}
+      data-party-phase="night"
+      data-party-role="player"
+      data-can-act="true"
+      data-night-step={step}
+      data-player-alive="true"
+      className="flex flex-[1_0_auto] flex-col gap-3.5"
+    >
+      <div className="flex flex-col gap-2 px-0.5 pt-1">
+        <span
+          className={cn(
+            'inline-flex h-6 w-fit items-center gap-1.5 rounded-full border px-2.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.14em]',
+            meta.tone,
+          )}
+        >
+          <Icon className="size-3" aria-hidden />
+          {meta.label} · Night {view.round}
+        </span>
+        <h2 className="text-[28px] font-semibold leading-[1.05] tracking-[-0.04em]">
+          {meta.title}
+        </h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">{meta.question}</p>
+      </div>
+
+      <Card className="w-full text-left">
+        <CardHeader>
+          <CardTitle>
+            <span className="icon-chip">
+              <Icon className="size-4" aria-hidden />
+            </span>
+            Choose a player
+          </CardTitle>
+          <p className="text-xs leading-snug text-muted-foreground">{meta.help}</p>
+        </CardHeader>
+        <CardContent>
+          <ul aria-label="Choose a player" className="flex list-none flex-col gap-1.5 p-0">
+            {candidates.map((index) => {
+              const name = view.players[index] ?? '';
+              const isSelected = selected === index;
+              const isYou = index === view.you;
+              return (
+                <li key={`${index}-${name}`}>
+                  <button
+                    type="button"
+                    data-night-target={index}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelected(index)}
+                    className={cn(
+                      'flex min-h-[48px] w-full items-center gap-2.5 rounded-[calc(var(--radius)-2px)] border px-2.5 py-2 text-left transition-colors duration-150',
+                      isSelected
+                        ? 'border-primary/70 bg-primary/15'
+                        : 'border-border bg-foreground/[0.02] hover:bg-foreground/[0.05]',
+                    )}
+                  >
+                    <PlayerAvatar
+                      name={name}
+                      colorIndex={index}
+                      size="sm"
+                      className="size-8 text-[11px]"
+                    />
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span className="truncate text-[13.5px] font-medium">{name}</span>
+                      {isYou && (
+                        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-primary">
+                          You
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        'grid size-[18px] flex-none place-items-center rounded-full border-[1.5px] transition-colors',
+                        isSelected
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-foreground/20 text-transparent',
+                      )}
+                    >
+                      <Check className="size-3" strokeWidth={3} aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+
+      <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
+        <WaitingPill>Only you can see this screen. Everyone else is asleep.</WaitingPill>
+        <Button
+          size="lg"
+          disabled={selected === null}
+          onClick={() => {
+            if (selected !== null) onAct(selected);
+          }}
+        >
+          <Check aria-hidden />
+          {meta.confirm}
+        </Button>
       </div>
     </section>
   );
@@ -84,7 +275,7 @@ const STEP_META: Record<
     label: 'Doctor',
     title: 'Doctor wakes',
     question: 'Who did the Doctor point to?',
-    help: 'Tap the player the Doctor tried to revive. If it is the Killer’s target, nobody dies.',
+    help: 'Tap the player the Doctor tried to revive. If it is the Killer’s target, nobody dies — including when the Doctor saved themself.',
     confirm: "Confirm Doctor's choice",
     icon: HeartPulse,
     tone: 'text-[oklch(0.79_0.16_150)] border-[oklch(0.79_0.16_150/0.42)] bg-[oklch(0.79_0.16_150/0.1)]',

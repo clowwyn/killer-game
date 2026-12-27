@@ -50,7 +50,7 @@ const ROLE_ROWS = [
     role: 'Doctor',
     icon: HeartPulse,
     color: 'text-[oklch(0.79_0.16_150)]',
-    text: 'Wakes second. Guesses who the Killer targeted to revive them.',
+    text: 'Wakes second. Guesses who the Killer targeted to revive them — even themself.',
   },
   {
     role: 'Police',
@@ -128,7 +128,7 @@ export default function App() {
 
   const showLeave =
     !!view
-      ? view.transportRole === 'arbiter' || view.phase === 'lobby'
+      ? view.isHost || view.phase === 'lobby'
       : offlineActive;
 
   const handleAppBarLeave = () => {
@@ -208,6 +208,7 @@ export default function App() {
                     <NightScreen
                       view={view}
                       onSubmit={party.hostSubmitNightAction}
+                      onAct={party.castNightAction}
                       onComplete={party.hostCompleteNight}
                     />
                   ) : view.phase === 'nightResult' ? (
@@ -342,6 +343,7 @@ export default function App() {
                     }}
                     onStartGame={offline.startGame}
                     onHost={party.createParty}
+                    onHostPlayers={(hostName) => party.createParty('players', hostName)}
                     onJoinClick={() => {
                       party.clearError();
                       setJoinSeed('');
@@ -424,16 +426,19 @@ export default function App() {
 
                 <Card className="w-full text-left">
                   <CardHeader>
-                    <CardTitle>The Arbiter</CardTitle>
+                    <CardTitle>Hosting</CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-1.5 text-[11.5px] leading-snug text-muted-foreground">
                     <p>
-                      The host is the Arbiter — not a player and never assigned a role. They
-                      share the room code, guide the night, and reveal verdicts.
+                      <strong className="text-foreground">Host as Arbiter:</strong> the host
+                      runs the room, never gets a role, and taps in each night action on
+                      their own screen.
                     </p>
                     <p>
-                      At night the Arbiter registers who the Killer pointed to, who the Doctor
-                      pointed to, and who the Police pointed to. Everyone else stays asleep.
+                      <strong className="text-foreground">Host &amp; play (no Arbiter):</strong>{' '}
+                      the host is a player too and gets a role. At night each role&apos;s own
+                      phone wakes in order — Killer, then Doctor, then Police — to pick a
+                      target. Civilians stay asleep.
                     </p>
                   </CardContent>
                 </Card>
@@ -444,10 +449,11 @@ export default function App() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-1.5 text-[11.5px] leading-snug text-muted-foreground">
                     <p>
-                      <strong className="text-foreground">Night:</strong> Doctor saving the
-                      target means nobody dies. Police catching the Killer wins instantly. If
-                      the Killer targets the Doctor or Police, that role&apos;s action is
-                      skipped.
+                      <strong className="text-foreground">Night:</strong> the Killer chooses a
+                      victim. Doctor guessing the victim means nobody dies — and the Doctor
+                      may choose themself, reviving themself even if the Killer targeted them.
+                      Police catching the Killer wins instantly; only the Police action is
+                      skipped if the Killer targets the Police first.
                     </p>
                     <p>
                       <strong className="text-foreground">Day:</strong> discuss, then every

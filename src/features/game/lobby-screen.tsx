@@ -14,6 +14,8 @@ interface LobbyScreenProps {
 
 export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
   const isArbiter = view.transportRole === 'arbiter';
+  const isHost = view.isHost;
+  const isPlayersMode = view.mode === 'players';
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const missing = Math.max(0, MIN_PLAYERS - view.players.length);
 
@@ -40,12 +42,14 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
           Lobby
         </span>
         <h2 className="text-[28px] font-semibold leading-[1.05] tracking-[-0.04em]">
-          {isArbiter ? 'Your room is open' : "You're in!"}
+          {isHost ? 'Your room is open' : "You're in!"}
         </h2>
         <p className="text-[13px] leading-snug text-muted-foreground">
-          {isArbiter
-            ? 'Share the code. Players join from their own phones.'
-            : 'Wait for the Arbiter to start the game. Need at least 5 players.'}
+          {isHost
+            ? isArbiter
+              ? 'Share the code. Players join from their own phones.'
+              : 'You host and play. Share the code or link so others can join.'
+            : `Wait for the ${isPlayersMode ? 'host' : 'Arbiter'} to start the game. Need at least 5 players.`}
         </p>
       </div>
 
@@ -73,7 +77,7 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
               {copied === 'code' ? <Check aria-hidden /> : <Copy aria-hidden />}
               {copied === 'code' ? 'Copied' : 'Copy code'}
             </Button>
-            {isArbiter && view.link && (
+            {isHost && view.link && (
               <Button
                 variant="outline"
                 size="default"
@@ -109,6 +113,11 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
                 >
                   <PlayerAvatar name={name} colorIndex={index} size="sm" className="size-7 text-[11px]" />
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
+                  {isPlayersMode && index === 0 && (
+                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-gold">
+                      Host
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -117,7 +126,7 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
       </Card>
 
       <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
-        {isArbiter ? (
+        {isHost ? (
           <>
             <p
               role="status"
@@ -148,7 +157,7 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
             >
               {missing > 0
                 ? `Waiting for ${missing} more player${missing === 1 ? '' : 's'}…`
-                : 'Waiting for the arbiter to start the game…'}
+                : `Waiting for the ${isPlayersMode ? 'host' : 'arbiter'} to start the game…`}
             </div>
             <Button
               variant="ghost"

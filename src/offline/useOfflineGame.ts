@@ -80,6 +80,8 @@ function initialOfflineState(): OfflineState {
 export function offlineToPartyView(state: OfflineState): PartyView {
   return {
     transportRole: 'arbiter',
+    isHost: true,
+    mode: 'arbiter',
     code: 'LOCAL',
     phase: state.phase as PartyView['phase'],
     players: state.players,
@@ -88,6 +90,7 @@ export function offlineToPartyView(state: OfflineState): PartyView {
     round: state.round,
     ready: [],
     role: null,
+    canAct: false,
     nightStep: null,
     nightTargets: null,
     nightSkipped: null,

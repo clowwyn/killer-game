@@ -6,7 +6,9 @@ One **Killer** walks among the players. The **Doctor** tries to save the night's
 victim, the **Police** tries to catch the Killer, and the **Civilians** have to
 survive, discuss, and vote.
 
-The host is the **Arbiter** — they run the room and never hold a role.
+Online, the host either runs the room as the **Arbiter** (never holds a role) or
+chooses **Host & play**: the host is a player too, gets a role, and each role's
+own phone handles its night action in turn — no Arbiter needed.
 
 ## Run it
 
@@ -73,11 +75,15 @@ The home screen is **Who's playing?** (same layout as One Impostor's setup):
 
 - Add at least **5 players** on the Players card, then **Proceed** → **Ready to play** →
   **Start game** to play **offline pass-and-play on one phone**.
-- Or use **Play with other devices**: **Host as Arbiter** creates a hosted room, or
-  **Join with code** opens the full-screen **Join a party** page (Party code, Your name,
-  **Join party**, **Play on this phone instead**). Opening an invite link
-  `?party=CODE` lands on that same page with the code auto-filled and your last name
-  pre-filled; the code stays in the address bar while you're in the party.
+- Or use **Play with other devices**:
+  - **Host as Arbiter** creates a hosted room where the host runs the night actions
+    from their screen (not a player, no role).
+  - **Host & play (no Arbiter)**: type your name, then host from your own phone as a
+    player too. You get a role and take your own night action when your turn comes.
+  - **Join with code** opens the full-screen **Join a party** page (Party code, Your name,
+    **Join party**, **Play on this phone instead**). Opening an invite link
+    `?party=CODE` lands on that same page with the code auto-filled and your last name
+    pre-filled; the code stays in the address bar while you're in the party.
 
 The palette is warm **black + crimson red + gold** (no purple).
 
@@ -111,8 +117,9 @@ No internet or relay needed:
 2. The phone passes to each player in shuffled order: **Pass to `<name>`** → swipe the
    role card (2 peeks max) → **I'm ready — pass on**.
 3. **Night**: pass the phone to the Killer (everyone else closes their eyes) → choose a
-   target; then pass to the Doctor if they act, then the Police if they act. Dead or
-   first-hand-targeted roles are skipped automatically.
+   target; then pass to the Doctor if alive, then the Police if alive and not the
+   Killer's first-hand target. If the Killer targeted the Doctor first, the Doctor
+   still wakes and can choose themself to be revived.
 4. **Wake-up verdict** shows for everyone, then **Continue to discussion**.
 5. **Voting**: pass the phone to each living voter in turn (secret ballot + Skip). After
    the last vote it resolves automatically, including runoff passes between only the
@@ -122,19 +129,21 @@ No internet or relay needed:
 
 ### Hosted lobby (online)
 
-- The Arbiter creates a room and shares the 5-character code. Players join with
-  their name + code on their own phones.
-- Minimum **5 players** to start. The Arbiter is not included in the player
-  list and receives no role.
-- There is no setup screen after the Arbiter presses **Start game** — roles are
-  assigned randomly immediately.
+- **Host as Arbiter**: the Arbiter creates a room and shares the 5-character code. Players
+  join with their name + code on their own phones. Minimum **5 players** to start; the
+  Arbiter is not in the player list and receives no role.
+- **Host & play (no Arbiter)**: the host enters their name and is player 0 in the list;
+  guests join with the code or invite link. Minimum **5 players** total (host + 4
+  guests). The host gets a role like everyone else.
+- There is no setup screen after **Start game** — roles are assigned randomly
+  immediately.
 
 ### Roles
 
 | Role | Color | Ability |
 |---|---|---|
 | **Killer** | Red | Each night, chooses one living player to eliminate outside the app. |
-| **Doctor** | Green | Each night, points to the player they think the Killer chose — if right, that player is revived. |
+| **Doctor** | Green | Each night, picks the player they think the Killer chose — if right, that player is revived. The Doctor may pick themself, and choosing themself revives them even if the Killer targeted them that round. |
 | **Police** | Blue | Each night, points to the player they think is the Killer — if right, the Killer is caught and innocents win immediately. |
 | **Civilian** | Yellow | No night action. Discusses and votes by day. |
 
@@ -142,9 +151,10 @@ Each player gets a sliding-door **role card**. Swipe up (or focus + `Enter` /
 `Space` / `ArrowUp`) to peek behind the door. **Two peeks maximum**, then the
 card locks. Tap **Got it — I'm ready** once you've seen your role. The Arbiter
 sees a check row of who is ready and presses **Continue to night** when
-everyone is done.
+everyone is done. In **Host & play**, the host readies up like everyone else and
+gets a **Start night** button once every player is ready.
 
-### Night (the Arbiter registers the room's actions)
+### Night — Arbiter mode (host registers the room's actions)
 
 All living players see **Goodnight** and stay on that screen. Dead players see
 they are spectating. On the Arbiter's screen, three steps run in order:
@@ -159,14 +169,32 @@ they are spectating. On the Arbiter's screen, three steps run in order:
 Skipped automatically when invalid:
 
 - A dead Doctor or Police has no action.
-- If the Killer targets the **Doctor** first-hand, the Doctor's action is
-  disregarded (the Doctor cannot save themself).
 - If the Killer targets the **Police** first-hand, the Police action is
   disregarded — even if the Doctor saves the Police that night. The Doctor
   step still runs first, so the Doctor can revive the Police.
+- If the Killer targets the **Doctor** first-hand, the Doctor **still wakes**.
+  Pointing to themself revives them (the self-save catch); pointing to anyone
+  else means the Doctor dies.
 
-When all steps are done, the Arbiter presses **Complete night**. Everyone gets
-a one-second **Wake up.** screen, then the verdict:
+When all steps are done, the Arbiter presses **Complete night**.
+
+### Night — Host & play (no Arbiter)
+
+The same order runs automatically on each role's own phone:
+
+1. **Killer** gets the action screen first and picks a living player to kill.
+2. **Doctor** (if alive) is woken next and picks a player to revive — themself
+   included. If the Killer targeted the Doctor and the Doctor picks themself,
+   they are revived.
+3. **Police** (if alive and not the Killer's first-hand target) is woken last and
+   picks a player to catch.
+4. **Civilians stay asleep** — they only see the waiting/sleep screen. Dead
+   players see they are spectating. No player ever sees another role's screen.
+5. After the last action, the night resolves immediately and everyone gets the
+   wake-up verdict. The host device gets the same continue / new game / back to
+   lobby controls as an Arbiter.
+
+Everyone gets a one-second **Wake up.** screen, then the verdict:
 
 - **Doctor guessed the victim** → *No one died this round. Doctor revived
   `<name>`.* The victim stays in the game.
@@ -178,17 +206,19 @@ a one-second **Wake up.** screen, then the verdict:
   - Killer: **You got Caught by the police!** — *You lose.*
 - If the Killer targeted themself, the Killer dies (fallback edge case).
 - If only **two players remain** with the Killer alive, the Killer has won —
-  the Arbiter presses **See final result** after the death verdict.
+  the host presses **See final result** after the death verdict.
 
-For normal nights the Arbiter presses **Continue to discussion**.
+For normal nights the host presses **Continue to discussion**.
 
 ### Discussion & voting
 
 All living players discuss, then vote on their own phone for another living
-player or **Skip vote**. Dead players are spectators and don't vote. The
-Arbiter sees every living player with the same small check icon used for role
-confirmations and can press **Continue** only after everyone has voted.
-Votes aren't revealed until the Arbiter continues.
+player or **Skip vote**. Dead players are spectators and don't vote. In
+**Arbiter** mode, the Arbiter sees every living player with the same small check
+icon used for role confirmations and can press **Continue** only after everyone
+has voted; votes aren't revealed until then. In **Host & play** mode, the vote
+resolves automatically as soon as the last eligible ballot is cast (and runoff
+ballots reopen and resolve the same way).
 
 Voting rules:
 
@@ -207,10 +237,10 @@ Voting rules:
 Results:
 
 - **No one voted out** → *No one was voted out.* (skipped / no majority) — the
-  Arbiter starts the next night.
+  host starts the next night.
 - **Innocent voted out** → reveal animation: **`<name>` is not the killer**,
   followed by their big colored role (**Civilian**, **Doctor**, or **Police**).
-  They become a spectator. The Arbiter starts the next night (or **See final
+  They become a spectator. The host starts the next night (or **See final
   result** if only two players remain with the Killer alive).
 - **Killer voted out** → non-Killers see **`<name>` is the killer** / *Innocents
   win.*; the Killer sees **You Lose! You got voted out.** The game is over.
@@ -221,8 +251,9 @@ Results:
   is voted out.
 - **Killer wins** when only two players remain (the Killer and one other).
 
-Terminal screens give the Arbiter **New game** (new roles, same room) and
-**Back to lobby**.
+Terminal screens give the host/Arbiter **New game** (new roles, same room) and
+**Back to lobby**. In Host & play, the host is a player too, so they also see
+their own win/loss result alongside the host controls.
 
 ## What's still a placeholder
 

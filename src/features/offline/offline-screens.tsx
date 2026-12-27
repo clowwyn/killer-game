@@ -45,7 +45,7 @@ const NIGHT_META: Record<
     icon: HeartPulse,
     tone: 'text-[oklch(0.79_0.16_150)] border-[oklch(0.79_0.16_150/0.42)] bg-[oklch(0.79_0.16_150/0.1)]',
     confirm: 'Confirm revive guess',
-    question: 'Who do you think the Killer chose?',
+    question: 'Who do you think the Killer chose? You can choose yourself.',
   },
   police: {
     label: 'Police',

@@ -50,7 +50,8 @@ export function VoteResultScreen({
 }: VoteResultScreenProps) {
   const outcome = view.lastVote;
   if (!outcome) return null;
-  const isArbiter = view.transportRole === 'arbiter';
+  const isHost = view.isHost;
+  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
 
   if (outcome.kind === 'none') {
     return (
@@ -80,7 +81,7 @@ export function VoteResultScreen({
             Night falls again. The game continues.
           </p>
         </div>
-        {isArbiter ? (
+        {isHost ? (
           <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
             <Button size="lg" onClick={onStartNextNight}>
               <Play aria-hidden />
@@ -89,7 +90,7 @@ export function VoteResultScreen({
           </div>
         ) : (
           <div className="mt-auto pt-3 pb-[env(safe-area-inset-bottom)]">
-            <WaitingPill>Waiting for the arbiter to start the next night…</WaitingPill>
+            <WaitingPill>Waiting for the {hostLabel} to start the next night…</WaitingPill>
           </div>
         )}
       </section>
@@ -135,11 +136,11 @@ export function VoteResultScreen({
             {isKiller ? 'You were the Killer.' : 'Innocents win.'}
           </p>
         </div>
-        {isArbiter ? (
+        {isHost ? (
           <TerminalActions onNewGame={onNewGame} onBackToLobby={onBackToLobby} backLabel={backLabel} />
         ) : (
           <div className="mt-auto pt-3 pb-[env(safe-area-inset-bottom)]">
-            <WaitingPill>Waiting for the arbiter…</WaitingPill>
+            <WaitingPill>Waiting for the {hostLabel}…</WaitingPill>
           </div>
         )}
       </section>
@@ -191,7 +192,7 @@ export function VoteResultScreen({
           They are out of the game and now a spectator.
         </p>
       </div>
-      {isArbiter ? (
+      {isHost ? (
         outcome.killerWins ? (
           <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
             <Button size="lg" onClick={onShowGameOver}>
@@ -212,7 +213,7 @@ export function VoteResultScreen({
           <WaitingPill>
             {outcome.killerWins
               ? 'Waiting for the final result…'
-              : 'Waiting for the arbiter to start the next night…'}
+              : `Waiting for the ${hostLabel} to start the next night…`}
           </WaitingPill>
         </div>
       )}

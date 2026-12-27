@@ -9,6 +9,7 @@ import {
   isValidPartyCode,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  nightActionCandidates,
   nextNightStep,
   normalizePartyCode,
   partyLink,
@@ -23,6 +24,7 @@ import {
   type NightOutcome,
   type NightStep,
   type NightTargets,
+  type PartyMode,
   type PartyView,
   type Phase,
   type RoleId,
@@ -50,6 +52,7 @@ interface HostPlayer {
 }
 
 interface HostData {
+  mode: PartyMode;
   code: string;
   phase: Phase;
   players: HostPlayer[];
@@ -68,6 +71,7 @@ interface HostData {
 }
 
 interface SavedHost {
+  mode?: PartyMode;
   code: string;
   phase: Phase;
   players: { id: string; name: string; clientId?: string }[];
@@ -172,14 +176,99 @@ function votedIndices(data: HostData): number[] {
   return data.players.flatMap((player, index) => (data.votes.has(player.id) ? [index] : []));
 }
 
-function hostToView(data: HostData): PartyView {
+function yourVoteFor(data: HostData, index: number): number | null {
+  const player = data.players[index];
+  if (!player) return null;
+  const target = data.votes.get(player.id);
+  return target !== undefined ? target : null;
+}
+
+function isNightActor(data: HostData, index: number): boolean {
+  if (data.mode !== 'players' || data.phase !== 'night') return false;
+  if (!data.alive[index]) return false;
+  const role = data.roles[index];
+  if (!role || role === 'civilian') return false;
+  return data.nightStep === role;
+}
+
+/** True once every eligible voter in the current ballot has cast a vote. */
+function allVotersHaveVoted(data: HostData): boolean {
+  const voters = votersForVote(data.alive, data.runoffCandidates);
+  return (
+    voters.length > 0 &&
+    voters.every((index) => {
+      const player = data.players[index];
+      return !!player && data.votes.has(player.id);
+    })
+  );
+}
+
+/** Resolve the current ballot if ready. Returns true when state advanced (result or runoff). */
+function resolveVotesNow(data: HostData): boolean {
+  if (data.phase !== 'vote' || !allVotersHaveVoted(data)) return false;
   const votesByIndex = new Map<number, number>();
   data.players.forEach((player, index) => {
     const target = data.votes.get(player.id);
     if (target !== undefined) votesByIndex.set(index, target);
   });
+  const resolution = resolveVoteRound(
+    data.alive,
+    data.roles,
+    data.runoffCandidates,
+    votesByIndex,
+  );
+  if (resolution.kind === 'runoff') {
+    data.runoffCandidates = resolution.candidates;
+    data.voteRound += 1;
+    data.votes = new Map();
+    return true;
+  }
+  const outcome = resolution.outcome;
+  data.lastVote = outcome;
+  if (outcome.kind === 'innocentOut' || outcome.kind === 'killerOut') {
+    const target = outcome.target;
+    data.alive = data.alive.map((value, index) => (index === target ? false : value));
+  }
+  data.phase = 'voteResult';
+  return true;
+}
+
+function hostToView(data: HostData): PartyView {
+  const lastNight =
+    data.phase === 'nightResult' || data.phase === 'gameOver' ? data.lastNight : null;
+  const lastVote =
+    data.phase === 'voteResult' || data.phase === 'gameOver' ? data.lastVote : null;
+  if (data.mode === 'players') {
+    return {
+      transportRole: 'player',
+      isHost: true,
+      mode: 'players',
+      code: data.code,
+      phase: data.phase,
+      players: data.players.map((player) => player.name),
+      you: 0,
+      alive: [...data.alive],
+      round: data.round,
+      ready: readyIndices(data),
+      role: data.roles[0] ?? null,
+      canAct: isNightActor(data, 0),
+      nightStep: data.phase === 'night' && isNightActor(data, 0) ? data.nightStep : null,
+      nightTargets: null,
+      nightSkipped: null,
+      lastNight,
+      lastVote,
+      gameOver: data.phase === 'gameOver' ? data.gameOver : null,
+      voteRound: data.voteRound,
+      runoffCandidates: data.runoffCandidates ? [...data.runoffCandidates] : null,
+      voted: votedIndices(data),
+      yourVote: yourVoteFor(data, 0),
+      link: partyLink(data.code),
+    };
+  }
   return {
     transportRole: 'arbiter',
+    isHost: true,
+    mode: 'arbiter',
     code: data.code,
     phase: data.phase,
     players: data.players.map((player) => player.name),
@@ -188,6 +277,7 @@ function hostToView(data: HostData): PartyView {
     round: data.round,
     ready: readyIndices(data),
     role: null,
+    canAct: false,
     nightStep: data.phase === 'night' ? data.nightStep : null,
     nightTargets:
       data.phase === 'night'
@@ -200,10 +290,8 @@ function hostToView(data: HostData): PartyView {
             police: !policeActs(data.roles, data.alive, data.nightTargets),
           }
         : null,
-    lastNight:
-      data.phase === 'nightResult' || data.phase === 'gameOver' ? data.lastNight : null,
-    lastVote:
-      data.phase === 'voteResult' || data.phase === 'gameOver' ? data.lastVote : null,
+    lastNight,
+    lastVote,
     gameOver: data.phase === 'gameOver' ? data.gameOver : null,
     voteRound: data.voteRound,
     runoffCandidates: data.runoffCandidates ? [...data.runoffCandidates] : null,
@@ -219,6 +307,7 @@ function snapshotFor(data: HostData, index: number): GuestSnapshot {
   const base: GuestSnapshot = {
     code: data.code,
     phase: data.phase,
+    mode: data.mode,
     players: data.players.map((entry) => entry.name),
     you: index,
     alive: [...data.alive],
@@ -226,6 +315,14 @@ function snapshotFor(data: HostData, index: number): GuestSnapshot {
     role: data.roles[index] ?? null,
     ready: readyIndices(data),
   };
+  if (data.mode === 'players' && data.phase === 'night') {
+    const active = isNightActor(data, index);
+    base.canAct = active;
+    base.nightStep = active ? data.nightStep : null;
+  } else {
+    base.canAct = false;
+    base.nightStep = null;
+  }
   if (data.phase === 'nightResult' || data.phase === 'gameOver') {
     base.lastNight = data.lastNight;
   }
@@ -247,6 +344,8 @@ function snapshotFor(data: HostData, index: number): GuestSnapshot {
 function guestToView(snapshot: GuestSnapshot): PartyView {
   return {
     transportRole: 'player',
+    isHost: false,
+    mode: snapshot.mode ?? 'arbiter',
     code: snapshot.code,
     phase: snapshot.phase,
     players: snapshot.players,
@@ -255,7 +354,8 @@ function guestToView(snapshot: GuestSnapshot): PartyView {
     round: snapshot.round,
     ready: snapshot.ready ?? [],
     role: snapshot.role ?? null,
-    nightStep: null,
+    canAct: snapshot.canAct ?? false,
+    nightStep: snapshot.nightStep ?? null,
     nightTargets: null,
     nightSkipped: null,
     lastNight: snapshot.lastNight ?? null,
@@ -276,6 +376,7 @@ function guestToView(snapshot: GuestSnapshot): PartyView {
 function saveHostSession(data: HostData): void {
   try {
     const saved: SavedHost = {
+      mode: data.mode,
       code: data.code,
       phase: data.phase,
       players: data.players.map((player) => ({
@@ -308,6 +409,7 @@ function loadHostSession(): HostData | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<SavedHost>;
     const code = normalizePartyCode(String(saved.code ?? ''));
+    const mode: PartyMode = saved.mode === 'players' ? 'players' : 'arbiter';
     const phase = saved.phase as Phase;
     if (!isValidPartyCode(code) || !PHASES.includes(phase)) return null;
     if (!Array.isArray(saved.players) || !Array.isArray(saved.roles)) return null;
@@ -376,6 +478,7 @@ function loadHostSession(): HostData | null {
       : null;
 
     return {
+      mode,
       code,
       phase,
       players,
@@ -443,7 +546,7 @@ export interface PartyApi {
   resuming: boolean;
   error: string | null;
   ended: PartyEndedInfo | null;
-  createParty(): void;
+  createParty(mode?: PartyMode, hostName?: string): void;
   joinParty(code: string, name: string): void;
   leaveParty(): void;
   dismissEnded(): void;
@@ -451,6 +554,7 @@ export interface PartyApi {
 
   /* Player actions */
   markReady(): void;
+  castNightAction(target: number): void;
   castVote(target: number): void;
 
   /* Arbiter actions */
@@ -550,6 +654,10 @@ export function useParty(): PartyApi {
       }
       const existingIndex = data.players.findIndex((player) => namesEqual(player.name, name));
       if (existingIndex >= 0) {
+        if (data.mode === 'players' && existingIndex === 0) {
+          sendDenied(peerId, 'That name is already taken.');
+          return;
+        }
         const existing = data.players[existingIndex];
         if (!existing) return;
         const livePeers = roomRef.current?.getPeers() ?? {};
@@ -591,6 +699,18 @@ export function useParty(): PartyApi {
       return;
     }
 
+    if (message.t === 'nightAction') {
+      if (data.mode !== 'players' || data.phase !== 'night') return;
+      const actorIndex = data.players.findIndex((entry) => entry.conn === peerId);
+      if (actorIndex < 0 || !isNightActor(data, actorIndex)) return;
+      const role = data.roles[actorIndex];
+      if (!role || role === 'civilian') return;
+      if (!nightActionCandidates(role, data.alive, actorIndex).includes(message.target)) return;
+      applyNightAction(data, role, message.target);
+      publishHost();
+      return;
+    }
+
     if (message.t === 'vote') {
       if (data.phase !== 'vote') return;
       const voterIndex = data.players.findIndex((entry) => entry.conn === peerId);
@@ -613,13 +733,19 @@ export function useParty(): PartyApi {
         if (data.runoffCandidates && !data.runoffCandidates.includes(target)) return;
       }
       data.votes.set(voter.id, target);
+      if (data.mode === 'players') resolveVotesNow(data);
       publishHost();
     }
   };
 
   /* ---------------- Host room ---------------- */
 
-  const openHostRoom = (code: string, saved: HostData | null) => {
+  const openHostRoom = (
+    code: string,
+    saved: HostData | null,
+    mode: PartyMode = 'arbiter',
+    hostName = '',
+  ) => {
     if (!mountedRef.current) return;
     const runId = ++hostRunRef.current;
     teardownRoomOnly();
@@ -669,9 +795,13 @@ export function useParty(): PartyApi {
         }
         ready = true;
         const data: HostData = saved ?? {
+          mode,
           code,
           phase: 'lobby',
-          players: [],
+          players:
+            mode === 'players'
+              ? [{ id: 'host', name: cleanPlayerName(hostName) || 'Host', conn: null, clientId: '' }]
+              : [],
           roles: [],
           alive: [],
           round: 0,
@@ -722,12 +852,18 @@ export function useParty(): PartyApi {
     }
   };
 
-  const createParty = () => {
+  const createParty = (mode: PartyMode = 'arbiter', hostName = '') => {
     if (status === 'connecting' || hostRef.current) return;
+    const cleanHost = cleanPlayerName(hostName);
+    if (mode === 'players' && !cleanHost) {
+      setError('Type your name first.');
+      return;
+    }
+    if (mode === 'players') savePlayerName(cleanHost);
     clearHostSession();
     clearGuestSession();
     const code = generatePartyCode();
-    openHostRoom(code, null);
+    openHostRoom(code, null, mode, cleanHost);
   };
 
   /* ---------------- Guest room ---------------- */
@@ -908,7 +1044,10 @@ export function useParty(): PartyApi {
     if (data && action) {
       const endedMessage: HostMessage = {
         t: 'ended',
-        reason: 'The arbiter closed the game.',
+        reason:
+          data.mode === 'players'
+            ? 'The host closed the game.'
+            : 'The arbiter closed the game.',
       };
       data.players.forEach((player) => {
         if (player.conn) {
@@ -942,7 +1081,33 @@ export function useParty(): PartyApi {
 
   /* ---------------- Player actions ---------------- */
 
+  const applyNightAction = (data: HostData, role: Exclude<NightStep, 'done'>, target: number) => {
+    if (role === 'killer') data.nightTargets.killer = target;
+    else if (role === 'doctor') data.nightTargets.doctor = target;
+    else data.nightTargets.police = target;
+    const next = nextNightStep(data.roles, data.alive, data.nightTargets);
+    if (next !== 'done') {
+      data.nightStep = next;
+      return;
+    }
+    const evaluation = evaluateNight(data.roles, data.alive, data.nightTargets);
+    data.alive = evaluation.nextAlive;
+    data.lastNight = evaluation.outcome;
+    data.lastVote = null;
+    data.nightStep = 'done';
+    data.phase = 'nightResult';
+  };
+
   const markReady = () => {
+    const hostData = hostRef.current;
+    if (hostData) {
+      if (hostData.mode !== 'players' || hostData.phase !== 'roles') return;
+      const host = hostData.players[0];
+      if (!host || hostData.ready.has(host.id)) return;
+      hostData.ready.add(host.id);
+      publishHost();
+      return;
+    }
     setView((previous) => {
       if (!previous || previous.transportRole !== 'player' || previous.phase !== 'roles') {
         return previous;
@@ -953,7 +1118,45 @@ export function useParty(): PartyApi {
     actionRef.current?.send({ t: 'ready' } satisfies ClientMessage).catch(() => {});
   };
 
+  const castNightAction = (target: number) => {
+    const data = hostRef.current;
+    if (data) {
+      if (data.mode !== 'players' || data.phase !== 'night') return;
+      const role = data.roles[0];
+      if (!role || role === 'civilian' || !isNightActor(data, 0)) return;
+      if (!nightActionCandidates(role, data.alive, 0).includes(target)) return;
+      applyNightAction(data, role, target);
+      publishHost();
+      return;
+    }
+    actionRef.current?.send({ t: 'nightAction', target } satisfies ClientMessage).catch(() => {});
+  };
+
   const castVote = (target: number) => {
+    const hostData = hostRef.current;
+    if (hostData) {
+      if (hostData.mode !== 'players' || hostData.phase !== 'vote') return;
+      const host = hostData.players[0];
+      if (!host || hostData.votes.has(host.id)) return;
+      const voters = votersForVote(hostData.alive, hostData.runoffCandidates);
+      if (!voters.includes(0)) return;
+      if (target !== SKIP_VOTE) {
+        if (
+          !Number.isInteger(target) ||
+          target < 0 ||
+          target >= hostData.players.length ||
+          target === 0 ||
+          !hostData.alive[target]
+        ) {
+          return;
+        }
+        if (hostData.runoffCandidates && !hostData.runoffCandidates.includes(target)) return;
+      }
+      hostData.votes.set(host.id, target);
+      if (hostData.mode === 'players') resolveVotesNow(hostData);
+      publishHost();
+      return;
+    }
     setView((previous) => {
       if (!previous || previous.transportRole !== 'player' || previous.phase !== 'vote') {
         return previous;
@@ -1015,7 +1218,7 @@ export function useParty(): PartyApi {
     target: number,
   ) => {
     const data = hostRef.current;
-    if (!data || data.phase !== 'night' || data.nightStep !== step) return;
+    if (!data || data.mode !== 'arbiter' || data.phase !== 'night' || data.nightStep !== step) return;
     if (!Number.isInteger(target) || target < 0 || target >= data.players.length) return;
     if (!data.alive[target]) return;
 
@@ -1032,7 +1235,7 @@ export function useParty(): PartyApi {
 
   const hostCompleteNight = () => {
     const data = hostRef.current;
-    if (!data || data.phase !== 'night' || data.nightStep !== 'done') return;
+    if (!data || data.mode !== 'arbiter' || data.phase !== 'night' || data.nightStep !== 'done') return;
     if (data.nightTargets.killer === null) return;
     const evaluation = evaluateNight(data.roles, data.alive, data.nightTargets);
     data.alive = evaluation.nextAlive;
@@ -1058,35 +1261,7 @@ export function useParty(): PartyApi {
   const hostResolveVote = () => {
     const data = hostRef.current;
     if (!data || data.phase !== 'vote') return;
-    const voters = votersForVote(data.alive, data.runoffCandidates);
-    if (!voters.every((index) => data.players[index] && data.votes.has(data.players[index]!.id))) {
-      return;
-    }
-    const votesByIndex = new Map<number, number>();
-    data.players.forEach((player, index) => {
-      const target = data.votes.get(player.id);
-      if (target !== undefined) votesByIndex.set(index, target);
-    });
-    const resolution = resolveVoteRound(
-      data.alive,
-      data.roles,
-      data.runoffCandidates,
-      votesByIndex,
-    );
-    if (resolution.kind === 'runoff') {
-      data.runoffCandidates = resolution.candidates;
-      data.voteRound += 1;
-      data.votes = new Map();
-      publishHost();
-      return;
-    }
-    const outcome = resolution.outcome;
-    data.lastVote = outcome;
-    if (outcome.kind === 'innocentOut' || outcome.kind === 'killerOut') {
-      const target = outcome.target;
-      data.alive = data.alive.map((value, index) => (index === target ? false : value));
-    }
-    data.phase = 'voteResult';
+    if (!resolveVotesNow(data)) return;
     publishHost();
   };
 
@@ -1219,6 +1394,7 @@ export function useParty(): PartyApi {
     },
     clearError: () => setError((current) => (current === null ? current : null)),
     markReady,
+    castNightAction,
     castVote,
     hostStartGame,
     hostStartFirstNight,

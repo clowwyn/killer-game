@@ -16,7 +16,7 @@ export function RolesScreen({ view, onReady, onContinue }: RolesScreenProps) {
   return view.transportRole === 'arbiter' ? (
     <ArbiterRoles view={view} onContinue={onContinue} />
   ) : (
-    <PlayerRoles view={view} onReady={onReady} />
+    <PlayerRoles view={view} onReady={onReady} onContinue={onContinue} />
   );
 }
 
@@ -102,13 +102,24 @@ function ArbiterRoles({ view, onContinue }: { view: PartyView; onContinue: () =>
   );
 }
 
-function PlayerRoles({ view, onReady }: { view: PartyView; onReady: () => void }) {
+function PlayerRoles({
+  view,
+  onReady,
+  onContinue,
+}: {
+  view: PartyView;
+  onReady: () => void;
+  onContinue: () => void;
+}) {
   const [peeks, setPeeks] = useState(0);
   const ready = view.ready.includes(view.you);
+  const allReady =
+    view.players.length > 0 && view.players.every((_, index) => view.ready.includes(index));
   const role = view.role;
   if (!role) return null;
   const locked = ready || peeks >= 2;
   const info = ROLE_INFO[role];
+  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
 
   return (
     <section
@@ -158,8 +169,17 @@ function PlayerRoles({ view, onReady }: { view: PartyView; onReady: () => void }
               Got it — I&apos;m ready
             </Button>
           </>
+        ) : view.mode === 'players' && view.isHost && allReady ? (
+          <Button size="lg" onClick={onContinue}>
+            <Play aria-hidden />
+            Start night {view.round}
+          </Button>
         ) : (
-          <WaitingPill>Waiting for the arbiter to start night {view.round}…</WaitingPill>
+          <WaitingPill>
+            {view.mode === 'players' && !allReady
+              ? 'Waiting for everyone to see their role…'
+              : `Waiting for the ${hostLabel} to start night ${view.round}…`}
+          </WaitingPill>
         )}
       </div>
     </section>
