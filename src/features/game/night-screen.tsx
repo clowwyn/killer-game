@@ -34,7 +34,7 @@ export function NightScreen({ view, onSubmit, onAct, onComplete }: NightScreenPr
     return <ArbiterNight view={view} onSubmit={onSubmit} onComplete={onComplete} />;
   }
   if (
-    view.mode === 'players' &&
+    view.mode !== 'arbiter' &&
     view.canAct &&
     view.nightStep &&
     view.nightStep !== 'done'
@@ -51,10 +51,10 @@ function PlayerNightSleep({ view }: { view: PartyView }) {
   const text = !alive
     ? 'You are dead. The night goes on without you — stay quiet until morning.'
     : civilian
-      ? view.mode === 'players'
+      ? view.mode !== 'arbiter'
         ? 'You are a Civilian. You have no night action — stay asleep until morning.'
         : 'You have no night action. Stay asleep and wait for the Arbiter to wake everyone.'
-      : view.mode === 'players'
+      : view.mode !== 'arbiter'
         ? 'Keep your eyes closed. Your phone will wake you when it is your turn to act.'
         : 'Close your eyes. Stay on this screen and wait for the Arbiter to wake everyone.';
 

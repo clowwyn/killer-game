@@ -6,9 +6,10 @@ One **Killer** walks among the players. The **Doctor** tries to save the night's
 victim, the **Police** tries to catch the Killer, and the **Civilians** have to
 survive, discuss, and vote.
 
-Online, the host either runs the room as the **Arbiter** (never holds a role) or
-chooses **Host & play**: the host is a player too, gets a role, and each role's
-own phone handles its night action in turn — no Arbiter needed.
+Online, the host either runs the room as the **Arbiter** (never holds a role),
+chooses **Host & Play (Online)** (the host is a player too, with manual host
+controls), or starts **Play Together (in-person)** — devices advance the game
+automatically and announce each turn out loud.
 
 ## Run it
 
@@ -29,7 +30,11 @@ npm run android:open  # open the native project in Android Studio
 
 - The app now includes a **Capacitor 9** Android shell (`android/`, appId
   `com.killer.nightgame`, app name **Killer**, background `#070607`) with the
-  generated Killer launcher icon and native splash (`assets/` → `@capacitor/assets`).
+  generated Killer launcher icon and native splash.
+- The Android adaptive launcher icon uses full-bleed artwork (`mipmap-anydpi-v26`
+  with no extra inset, foreground/background generated at proper 108dp densities),
+  so the artwork fills the visible launcher tile instead of sitting small inside a
+  black border. Legacy and round launcher icons are full-bleed too.
 - A download icon sits in the web app bar (hidden inside the native app) and opens
   the **Install on your phone** sheet with **Download Android APK**.
 - Ready-to-sideload APK:
@@ -78,8 +83,13 @@ The home screen is **Who's playing?** (same layout as One Impostor's setup):
 - Or use **Play with other devices**:
   - **Host as Arbiter** creates a hosted room where the host runs the night actions
     from their screen (not a player, no role).
-  - **Host & play (no Arbiter)**: type your name, then host from your own phone as a
-    player too. You get a role and take your own night action when your turn comes.
+  - **Host & Play (Online)**: type your name, then host from your own phone as a
+    player too. You get a role and take your own night action when your turn comes;
+    the host taps continue between phases.
+  - **Play Together (in-person)**: type your name and host a room for players who
+    are together in the same place, each with their own phone. No host management
+    during play — phases advance automatically and every device speaks each turn
+    aloud (Killer's turn, Doctor's turn, Police's turn). See below.
   - **Join with code** opens the full-screen **Join a party** page (Party code, Your name,
     **Join party**, **Play on this phone instead**). Opening an invite link
     `?party=CODE` lands on that same page with the code auto-filled and your last name
@@ -92,9 +102,9 @@ The palette is warm **black + crimson red + gold** (no purple).
 The generated Killer artwork (`src/assets/dd7195b9-….png`) is used everywhere:
 
 - App bar logo and launch splash logo (`src/assets/killer-mark.png`, 512px)
-- PWA / installed app icons: `public/icons/icon-192.png`, `icon-512.png`, and a padded
+- PWA / installed web icons: `public/icons/icon-192.png`, `icon-512.png`, and a padded
   `maskable-512.png` (80% art centered on `#070607` so Android/PWA masks never crop the
-  rounded border)
+  rounded border). The Android APK icon itself is full-bleed (see above).
 - `public/favicon.png` (192px) and `public/apple-touch-icon.png` (180px)
 - Full source artwork: `public/killer.png` (1254px)
 - `vite.config.ts` now includes `vite-plugin-pwa` (manifest, standalone portrait,
@@ -133,9 +143,13 @@ No internet or relay needed:
 - **Host as Arbiter**: the Arbiter creates a room and shares the 5-character code. Players
   join with their name + code on their own phones. Minimum **5 players** to start; the
   Arbiter is not in the player list and receives no role.
-- **Host & play (no Arbiter)**: the host enters their name and is player 0 in the list;
+- **Host & Play (Online)**: the host enters their name and is player 0 in the list;
   guests join with the code or invite link. Minimum **5 players** total (host + 4
-  guests). The host gets a role like everyone else.
+  guests). The host gets a role like everyone else and controls continue / next night.
+- **Play Together (in-person)**: same room/code/link and same player setup, but the
+  host has no controls during play. The host only starts the game from the lobby and
+  gets **New game** / **Back to lobby** at the end. Everything in between advances
+  automatically.
 - There is no setup screen after **Start game** — roles are assigned randomly
   immediately.
 
@@ -152,8 +166,10 @@ Each player gets a sliding-door **role card**. Swipe up (or focus + `Enter` /
 `Space` / `ArrowUp`) to peek behind the door. **Two peeks maximum**, then the
 card locks. Tap **Got it — I'm ready** once you've seen your role. The Arbiter
 sees a check row of who is ready and presses **Continue to night** when
-everyone is done. In **Host & play**, the host readies up like everyone else and
-gets a **Start night** button once every player is ready.
+everyone is done. In **Host & Play (Online)**, the host readies up like everyone
+else and gets a **Start night** button once every player is ready. In **Play
+Together (in-person)**, night starts automatically shortly after the last player
+readies up.
 
 ### Night — Arbiter mode (host registers the room's actions)
 
@@ -180,7 +196,7 @@ Skipped automatically when invalid:
 
 When all steps are done, the Arbiter presses **Complete night**.
 
-### Night — Host & play (no Arbiter)
+### Night — Host & Play (Online)
 
 The same order runs automatically on each role's own phone:
 
@@ -194,8 +210,30 @@ The same order runs automatically on each role's own phone:
 4. **Civilians stay asleep** — they only see the waiting/sleep screen. Dead
    players see they are spectating. No player ever sees another role's screen.
 5. After the last action, the night resolves immediately and everyone gets the
-   wake-up verdict. The host device gets the same continue / new game / back to
-   lobby controls as an Arbiter.
+   wake-up verdict. The host device gets the continue / new game / back to lobby
+   controls.
+
+### Play Together (in-person)
+
+This mode is for players in the same room, each with their own phone:
+
+- Same roles, step order, night actions, and voting as Host & Play (Online).
+- **No host management during play**:
+  - All players ready up → night starts automatically.
+  - Last night action → wake-up verdict appears automatically.
+  - Verdict → after a short pause, discussion & voting open automatically.
+  - Votes resolve automatically when everyone has voted (including runoffs), then
+    after a short pause the next night starts automatically.
+  - Terminal results (caught Killer, killer wins, voted out) stop for the host to
+    press **New game** or **Back to lobby**.
+- **Audio announcements on every device**:
+  - **“Killer's turn”**, **“Doctor's turn”**, **“Police's turn”** play as each
+    night step begins (the active player's phone included).
+  - **“Wake up”** plays when the verdict opens; **“Daytime. Discuss and vote.”**
+    plays when voting opens; win cues play at the end.
+  - Voice clips are bundled in `public/audio/` (no internet TTS needed) and
+    unlocked on first tap. Use the speaker button in the top bar to mute/unmute;
+    the setting is remembered.
 
 Everyone gets a one-second **Wake up.** screen, then the verdict:
 
@@ -214,7 +252,8 @@ Everyone gets a one-second **Wake up.** screen, then the verdict:
 - If only **two players remain** with the Killer alive, the Killer has won —
   the host presses **See final result** after the death verdict.
 
-For normal nights the host presses **Continue to discussion**.
+For normal nights in Arbiter / Host & Play (Online) the host presses
+**Continue to discussion**; in Play Together it advances automatically.
 
 ### Discussion & voting
 
@@ -222,9 +261,10 @@ All living players discuss, then vote on their own phone for another living
 player or **Skip vote**. Dead players are spectators and don't vote. In
 **Arbiter** mode, the Arbiter sees every living player with the same small check
 icon used for role confirmations and can press **Continue** only after everyone
-has voted; votes aren't revealed until then. In **Host & play** mode, the vote
-resolves automatically as soon as the last eligible ballot is cast (and runoff
-ballots reopen and resolve the same way).
+has voted; votes aren't revealed until then. In **Host & Play (Online)** and
+**Play Together (in-person)**, the vote resolves automatically as soon as the
+last eligible ballot is cast (and runoff ballots reopen and resolve the same
+way).
 
 Voting rules:
 
@@ -258,8 +298,9 @@ Results:
 - **Killer wins** when only two players remain (the Killer and one other).
 
 Terminal screens give the host/Arbiter **New game** (new roles, same room) and
-**Back to lobby**. In Host & play, the host is a player too, so they also see
-their own win/loss result alongside the host controls.
+**Back to lobby**. In Host & Play (Online) and Play Together, the host is a
+player too, so they also see their own win/loss result alongside the host
+controls. In Play Together, host controls appear only at the end.
 
 ## What's still a placeholder
 

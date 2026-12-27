@@ -119,7 +119,7 @@ function PlayerRoles({
   if (!role) return null;
   const locked = ready || peeks >= 2;
   const info = ROLE_INFO[role];
-  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
+  const hostLabel = view.mode === 'arbiter' ? 'arbiter' : 'host';
 
   return (
     <section
@@ -176,9 +176,11 @@ function PlayerRoles({
           </Button>
         ) : (
           <WaitingPill>
-            {view.mode === 'players' && !allReady
-              ? 'Waiting for everyone to see their role…'
-              : `Waiting for the ${hostLabel} to start night ${view.round}…`}
+            {view.mode === 'together' && allReady
+              ? 'Everyone is ready — night starting…'
+              : view.mode !== 'arbiter' && !allReady
+                ? 'Waiting for everyone to see their role…'
+                : `Waiting for the ${hostLabel} to start night ${view.round}…`}
           </WaitingPill>
         )}
       </div>

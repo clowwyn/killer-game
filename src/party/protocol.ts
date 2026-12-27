@@ -1,7 +1,7 @@
 import { shuffled } from '@/lib/random';
 
 export type RoleId = 'killer' | 'doctor' | 'police' | 'civilian';
-export type PartyMode = 'arbiter' | 'players';
+export type PartyMode = 'arbiter' | 'players' | 'together';
 export type Phase =
   | 'lobby'
   | 'roles'
@@ -427,7 +427,7 @@ export interface GameOverInfo {
 export interface GuestSnapshot {
   code: string;
   phase: Phase;
-  /** Hosting mode: arbiter-hosted or player-hosted (no separate arbiter). */
+  /** Hosting mode: arbiter-hosted, online Host & Play, or in-person Together. */
   mode?: PartyMode;
   players: string[];
   you: number;
@@ -438,7 +438,10 @@ export interface GuestSnapshot {
   /** Player-run night: true when this recipient is the role whose turn it is. */
   canAct?: boolean;
   ready?: number[];
-  /** Player-hosted night: which role is currently acting (step). */
+  /**
+   * Player-run night: which role is currently acting (step). In Online Host & Play
+   * only the active role receives this; in Together it is public for audio cues.
+   */
   nightStep?: NightStep | null;
   /** Only after night results / at game over. */
   lastNight?: NightOutcome | null;

@@ -1,1 +1,1 @@
-c6afa0c0786d172e0a8fcd29afceec342c215f143bd9bc5a90c40c385843819d  Killer-android-debug.apk
+e306c358853478cddefd92cfd1c0fb150f5c7cfa3fa35469f9aaa0ee4752b5d9  Killer-android-debug.apk

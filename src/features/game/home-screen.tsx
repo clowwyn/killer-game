@@ -10,6 +10,7 @@ import {
   Skull,
   UserRound,
   Users,
+  Volume2,
   Wifi,
   X,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ interface HomeScreenProps {
   onStartGame: () => void;
   onHost: () => void;
   onHostPlayers: (hostName: string) => void;
+  onHostTogether: (hostName: string) => void;
   onJoinClick: () => void;
 }
 
@@ -53,6 +55,7 @@ export function HomeScreen({
   onStartGame,
   onHost,
   onHostPlayers,
+  onHostTogether,
   onJoinClick,
 }: HomeScreenProps) {
   const [step, setStep] = useState<1 | 2>(1);
@@ -247,8 +250,9 @@ export function HomeScreen({
             Play with other devices
           </CardTitle>
           <CardDescription>
-            Everyone uses their own phone. Host as Arbiter runs the room; Host &amp; play
-            gives you a role too.
+            Everyone uses their own phone. Host as Arbiter runs the room. Host &amp; Play
+            (Online) gives you a role too. Play Together (in-person) adds turn audio and
+            auto-advance.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2.5">
@@ -270,11 +274,24 @@ export function HomeScreen({
             disabled={busy}
             onClick={() => {
               onClearError();
+              onHostTogether(hostName);
+            }}
+          >
+            <Volume2 aria-hidden />
+            <span className="truncate">{busy ? 'Opening…' : 'Play Together (in-person)'}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="default"
+            className="h-11 w-full min-w-0 px-2.5 text-[12.5px]"
+            disabled={busy}
+            onClick={() => {
+              onClearError();
               onHostPlayers(hostName);
             }}
           >
             <Crown aria-hidden />
-            <span className="truncate">{busy ? 'Opening…' : 'Host & play (no Arbiter)'}</span>
+            <span className="truncate">{busy ? 'Opening…' : 'Host & Play (Online)'}</span>
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button

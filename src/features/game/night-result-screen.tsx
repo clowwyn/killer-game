@@ -34,7 +34,10 @@ export function NightResultScreen({
   const outcome = view.lastNight;
   if (!outcome) return null;
   const isHost = view.isHost;
-  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
+  const isTogether = view.mode === 'together';
+  const hostLabel = view.mode === 'arbiter' ? 'arbiter' : 'host';
+  const terminal = outcome.kind === 'policeCaught' || outcome.kind === 'killerDied';
+  const killerWins = outcome.kind === 'died' && outcome.killerWins;
 
   if (!awake) {
     return (
@@ -69,7 +72,32 @@ export function NightResultScreen({
       className="flex flex-[1_0_auto] flex-col gap-3.5"
     >
       <OutcomeBody view={view} outcome={outcome} />
-      {isHost ? (
+      {isTogether ? (
+        terminal ? (
+          isHost ? (
+            <ArbiterNightResultActions
+              outcome={outcome}
+              onContinueToVote={onContinueToVote}
+              onShowGameOver={onShowGameOver}
+              onNewGame={onNewGame}
+              onBackToLobby={onBackToLobby}
+              backLabel={backLabel}
+            />
+          ) : (
+            <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
+              <WaitingPill>Waiting for the host…</WaitingPill>
+            </div>
+          )
+        ) : (
+          <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
+            <WaitingPill>
+              {killerWins
+                ? 'Final result coming up…'
+                : 'Discussion and voting start automatically…'}
+            </WaitingPill>
+          </div>
+        )
+      ) : isHost ? (
         <ArbiterNightResultActions
           outcome={outcome}
           onContinueToVote={onContinueToVote}

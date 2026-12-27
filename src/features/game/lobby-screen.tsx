@@ -15,7 +15,8 @@ interface LobbyScreenProps {
 export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
   const isArbiter = view.transportRole === 'arbiter';
   const isHost = view.isHost;
-  const isPlayersMode = view.mode === 'players';
+  const isPlayersMode = view.mode !== 'arbiter';
+  const isTogether = view.mode === 'together';
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const missing = Math.max(0, MIN_PLAYERS - view.players.length);
 
@@ -48,7 +49,9 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
           {isHost
             ? isArbiter
               ? 'Share the code. Players join from their own phones.'
-              : 'You host and play. Share the code or link so others can join.'
+              : isTogether
+                ? 'Everyone is together — share the code or link. Sound cues announce each turn.'
+                : 'You host and play. Share the code or link so others can join.'
             : `Wait for the ${isPlayersMode ? 'host' : 'Arbiter'} to start the game. Need at least 5 players.`}
         </p>
       </div>

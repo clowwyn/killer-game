@@ -24,7 +24,7 @@ export function GameOverScreen({
   const killerName = view.players[info.killer] ?? 'The Killer';
   const isArbiter = view.transportRole === 'arbiter';
   const isHost = view.isHost;
-  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
+  const hostLabel = view.mode === 'arbiter' ? 'arbiter' : 'host';
   const isKiller = view.transportRole === 'player' && view.you === info.killer;
 
   return (

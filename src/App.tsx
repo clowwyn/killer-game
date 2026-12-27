@@ -2,6 +2,8 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowLeft, Ghost, HeartPulse, Info, MoonStar, Shield, Skull, UserRound } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getSoundEnabled, setSoundEnabled, unlockAudio } from '@/audio/cues';
+import { useTogetherAudio } from '@/audio/useTogetherAudio';
 import { AppBar } from '@/components/layout/app-bar';
 import { DownloadSheet } from '@/components/layout/download-sheet';
 import { PhoneShell } from '@/components/layout/phone-shell';
@@ -73,10 +75,31 @@ export default function App() {
   const initialCode = useMemo(() => readPartyCodeFromLocation() ?? '', []);
   const [helpOpen, setHelpOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => getSoundEnabled());
   const canDownloadApk = !Capacitor.isNativePlatform();
   const [mode, setMode] = useState<'local' | 'join'>(() => (initialCode ? 'join' : 'local'));
   const [joinSeed, setJoinSeed] = useState(initialCode);
   const viewportRef = useRef<HTMLDivElement>(null);
+
+  // Unlock Web Audio on the first tap/key so Together-mode cues can play later.
+  useEffect(() => {
+    const onGesture = () => unlockAudio();
+    window.addEventListener('pointerdown', onGesture, { once: true, capture: true });
+    window.addEventListener('keydown', onGesture, { once: true, capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', onGesture, true);
+      window.removeEventListener('keydown', onGesture, true);
+    };
+  }, []);
+
+  useTogetherAudio(view);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) unlockAudio();
+  };
 
   // Launch splash: played once on page load, skippable with a tap.
   const reduceMotion = useReducedMotion();
@@ -175,6 +198,8 @@ export default function App() {
             onHelp={() => setHelpOpen(true)}
             onLeave={showLeave ? handleAppBarLeave : undefined}
             onDownload={canDownloadApk ? () => setDownloadOpen(true) : undefined}
+            soundOn={soundOn}
+            onToggleSound={view?.mode === 'together' ? toggleSound : undefined}
           />
 
           <div
@@ -344,6 +369,7 @@ export default function App() {
                     onStartGame={offline.startGame}
                     onHost={party.createParty}
                     onHostPlayers={(hostName) => party.createParty('players', hostName)}
+                    onHostTogether={(hostName) => party.createParty('together', hostName)}
                     onJoinClick={() => {
                       party.clearError();
                       setJoinSeed('');
@@ -435,10 +461,18 @@ export default function App() {
                       their own screen.
                     </p>
                     <p>
-                      <strong className="text-foreground">Host &amp; play (no Arbiter):</strong>{' '}
+                      <strong className="text-foreground">Host &amp; Play (Online):</strong>{' '}
                       the host is a player too and gets a role. At night each role&apos;s own
                       phone wakes in order — Killer, then Doctor, then Police — to pick a
-                      target. Civilians stay asleep.
+                      target. Civilians stay asleep. The host taps continue between phases.
+                    </p>
+                    <p>
+                      <strong className="text-foreground">Play Together (in-person):</strong>{' '}
+                      everyone is together with their own phone. After the host starts the
+                      room, phases advance automatically — no host managing. Every device
+                      announces each turn out loud (&ldquo;Killer&apos;s turn&rdquo;,
+                      &ldquo;Doctor&apos;s turn&rdquo;, &ldquo;Police&apos;s turn&rdquo;).
+                      Use the speaker button in the top bar to mute or unmute.
                     </p>
                   </CardContent>
                 </Card>

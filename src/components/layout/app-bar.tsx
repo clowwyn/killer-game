@@ -1,4 +1,4 @@
-import { CircleHelp, Download, LogOut, ShieldCheck } from 'lucide-react';
+import { CircleHelp, Download, LogOut, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import killerMark from '@/assets/killer-mark.png';
 import { cn } from '@/lib/utils';
 
@@ -7,10 +7,20 @@ interface AppBarProps {
   onDownload?: () => void;
   onHelp: () => void;
   onLeave?: () => void;
+  /** Together mode only: toggles spoken turn announcements. */
+  soundOn?: boolean;
+  onToggleSound?: () => void;
   title?: string;
 }
 
-export function AppBar({ onDownload, onHelp, onLeave, title = 'Killer' }: AppBarProps) {
+export function AppBar({
+  onDownload,
+  onHelp,
+  onLeave,
+  soundOn = true,
+  onToggleSound,
+  title = 'Killer',
+}: AppBarProps) {
   return (
     <header className="relative z-[2] flex items-center justify-between gap-2 px-4 pb-1.5 pt-4 max-[520px]:pt-[calc(14px+env(safe-area-inset-top))]">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -22,6 +32,28 @@ export function AppBar({ onDownload, onHelp, onLeave, title = 'Killer' }: AppBar
         </span>
       </div>
       <div className="flex flex-none items-center gap-1.5">
+        {onToggleSound && (
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-label={soundOn ? 'Mute turn announcements' : 'Enable turn announcements'}
+            title={soundOn ? 'Mute turn announcements' : 'Enable turn announcements'}
+            aria-pressed={soundOn}
+            data-sound-toggle={soundOn ? 'on' : 'off'}
+            className={cn(
+              'grid size-8 place-items-center rounded-full border transition-colors',
+              soundOn
+                ? 'border-gold/40 bg-gold/[0.08] text-gold'
+                : 'border-border bg-foreground/[0.03] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground',
+            )}
+          >
+            {soundOn ? (
+              <Volume2 className="size-4" aria-hidden />
+            ) : (
+              <VolumeX className="size-4" aria-hidden />
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={onHelp}

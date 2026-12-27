@@ -36,6 +36,8 @@ const HOST_STORAGE_KEY = 'killer-game:host';
 const GUEST_STORAGE_KEY = 'killer-game:guest';
 const CLIENT_ID_KEY = 'killer-game:client-id';
 const NAME_KEY = 'killer-game:player-name';
+const TOGETHER_ROLES_DELAY_MS = 1400;
+const TOGETHER_RESULT_DELAY_MS = 4500;
 
 export type PartyStatus = 'idle' | 'connecting' | 'active' | 'ended';
 
@@ -184,7 +186,7 @@ function yourVoteFor(data: HostData, index: number): number | null {
 }
 
 function isNightActor(data: HostData, index: number): boolean {
-  if (data.mode !== 'players' || data.phase !== 'night') return false;
+  if (data.mode === 'arbiter' || data.phase !== 'night') return false;
   if (!data.alive[index]) return false;
   const role = data.roles[index];
   if (!role || role === 'civilian') return false;
@@ -238,11 +240,12 @@ function hostToView(data: HostData): PartyView {
     data.phase === 'nightResult' || data.phase === 'gameOver' ? data.lastNight : null;
   const lastVote =
     data.phase === 'voteResult' || data.phase === 'gameOver' ? data.lastVote : null;
-  if (data.mode === 'players') {
+  if (data.mode !== 'arbiter') {
+    const active = isNightActor(data, 0);
     return {
       transportRole: 'player',
       isHost: true,
-      mode: 'players',
+      mode: data.mode,
       code: data.code,
       phase: data.phase,
       players: data.players.map((player) => player.name),
@@ -251,8 +254,11 @@ function hostToView(data: HostData): PartyView {
       round: data.round,
       ready: readyIndices(data),
       role: data.roles[0] ?? null,
-      canAct: isNightActor(data, 0),
-      nightStep: data.phase === 'night' && isNightActor(data, 0) ? data.nightStep : null,
+      canAct: active,
+      nightStep:
+        data.phase === 'night' && (active || data.mode === 'together')
+          ? data.nightStep
+          : null,
       nightTargets: null,
       nightSkipped: null,
       lastNight,
@@ -315,10 +321,11 @@ function snapshotFor(data: HostData, index: number): GuestSnapshot {
     role: data.roles[index] ?? null,
     ready: readyIndices(data),
   };
-  if (data.mode === 'players' && data.phase === 'night') {
+  if (data.mode !== 'arbiter' && data.phase === 'night') {
     const active = isNightActor(data, index);
     base.canAct = active;
-    base.nightStep = active ? data.nightStep : null;
+    base.nightStep =
+      active || data.mode === 'together' ? data.nightStep : null;
   } else {
     base.canAct = false;
     base.nightStep = null;
@@ -409,7 +416,8 @@ function loadHostSession(): HostData | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<SavedHost>;
     const code = normalizePartyCode(String(saved.code ?? ''));
-    const mode: PartyMode = saved.mode === 'players' ? 'players' : 'arbiter';
+    const mode: PartyMode =
+      saved.mode === 'players' || saved.mode === 'together' ? saved.mode : 'arbiter';
     const phase = saved.phase as Phase;
     if (!isValidPartyCode(code) || !PHASES.includes(phase)) return null;
     if (!Array.isArray(saved.players) || !Array.isArray(saved.roles)) return null;
@@ -654,7 +662,7 @@ export function useParty(): PartyApi {
       }
       const existingIndex = data.players.findIndex((player) => namesEqual(player.name, name));
       if (existingIndex >= 0) {
-        if (data.mode === 'players' && existingIndex === 0) {
+        if (data.mode !== 'arbiter' && existingIndex === 0) {
           sendDenied(peerId, 'That name is already taken.');
           return;
         }
@@ -700,7 +708,7 @@ export function useParty(): PartyApi {
     }
 
     if (message.t === 'nightAction') {
-      if (data.mode !== 'players' || data.phase !== 'night') return;
+      if (data.mode === 'arbiter' || data.phase !== 'night') return;
       const actorIndex = data.players.findIndex((entry) => entry.conn === peerId);
       if (actorIndex < 0 || !isNightActor(data, actorIndex)) return;
       const role = data.roles[actorIndex];
@@ -733,7 +741,7 @@ export function useParty(): PartyApi {
         if (data.runoffCandidates && !data.runoffCandidates.includes(target)) return;
       }
       data.votes.set(voter.id, target);
-      if (data.mode === 'players') resolveVotesNow(data);
+      if (data.mode !== 'arbiter') resolveVotesNow(data);
       publishHost();
     }
   };
@@ -799,7 +807,7 @@ export function useParty(): PartyApi {
           code,
           phase: 'lobby',
           players:
-            mode === 'players'
+            mode !== 'arbiter'
               ? [{ id: 'host', name: cleanPlayerName(hostName) || 'Host', conn: null, clientId: '' }]
               : [],
           roles: [],
@@ -855,11 +863,11 @@ export function useParty(): PartyApi {
   const createParty = (mode: PartyMode = 'arbiter', hostName = '') => {
     if (status === 'connecting' || hostRef.current) return;
     const cleanHost = cleanPlayerName(hostName);
-    if (mode === 'players' && !cleanHost) {
+    if (mode !== 'arbiter' && !cleanHost) {
       setError('Type your name first.');
       return;
     }
-    if (mode === 'players') savePlayerName(cleanHost);
+    if (mode !== 'arbiter') savePlayerName(cleanHost);
     clearHostSession();
     clearGuestSession();
     const code = generatePartyCode();
@@ -1045,7 +1053,7 @@ export function useParty(): PartyApi {
       const endedMessage: HostMessage = {
         t: 'ended',
         reason:
-          data.mode === 'players'
+          data.mode !== 'arbiter'
             ? 'The host closed the game.'
             : 'The arbiter closed the game.',
       };
@@ -1101,7 +1109,7 @@ export function useParty(): PartyApi {
   const markReady = () => {
     const hostData = hostRef.current;
     if (hostData) {
-      if (hostData.mode !== 'players' || hostData.phase !== 'roles') return;
+      if (hostData.mode === 'arbiter' || hostData.phase !== 'roles') return;
       const host = hostData.players[0];
       if (!host || hostData.ready.has(host.id)) return;
       hostData.ready.add(host.id);
@@ -1121,7 +1129,7 @@ export function useParty(): PartyApi {
   const castNightAction = (target: number) => {
     const data = hostRef.current;
     if (data) {
-      if (data.mode !== 'players' || data.phase !== 'night') return;
+      if (data.mode === 'arbiter' || data.phase !== 'night') return;
       const role = data.roles[0];
       if (!role || role === 'civilian' || !isNightActor(data, 0)) return;
       if (!nightActionCandidates(role, data.alive, 0).includes(target)) return;
@@ -1135,7 +1143,7 @@ export function useParty(): PartyApi {
   const castVote = (target: number) => {
     const hostData = hostRef.current;
     if (hostData) {
-      if (hostData.mode !== 'players' || hostData.phase !== 'vote') return;
+      if (hostData.mode === 'arbiter' || hostData.phase !== 'vote') return;
       const host = hostData.players[0];
       if (!host || hostData.votes.has(host.id)) return;
       const voters = votersForVote(hostData.alive, hostData.runoffCandidates);
@@ -1153,7 +1161,7 @@ export function useParty(): PartyApi {
         if (hostData.runoffCandidates && !hostData.runoffCandidates.includes(target)) return;
       }
       hostData.votes.set(host.id, target);
-      if (hostData.mode === 'players') resolveVotesNow(hostData);
+      resolveVotesNow(hostData);
       publishHost();
       return;
     }
@@ -1349,6 +1357,48 @@ export function useParty(): PartyApi {
     data.gameOver = null;
     publishHost();
   };
+
+  /* ---------------- Together mode: automatic progression ---------------- */
+
+  useEffect(() => {
+    if (!view || !view.isHost || view.mode !== 'together') return;
+    let delay = 0;
+    let action: (() => void) | null = null;
+
+    if (view.phase === 'roles') {
+      const allReady =
+        view.players.length > 0 &&
+        view.players.every((_, index) => view.ready.includes(index));
+      if (allReady) {
+        delay = TOGETHER_ROLES_DELAY_MS;
+        action = hostStartFirstNight;
+      }
+    } else if (view.phase === 'nightResult' && view.lastNight) {
+      const outcome = view.lastNight;
+      if (outcome.kind === 'died' && outcome.killerWins) {
+        delay = TOGETHER_RESULT_DELAY_MS;
+        action = hostShowGameOver;
+      } else if (outcome.kind === 'saved' || outcome.kind === 'died') {
+        delay = TOGETHER_RESULT_DELAY_MS;
+        action = hostContinueToVote;
+      }
+    } else if (view.phase === 'voteResult' && view.lastVote) {
+      const outcome = view.lastVote;
+      if (outcome.kind === 'innocentOut' && outcome.killerWins) {
+        delay = TOGETHER_RESULT_DELAY_MS;
+        action = hostShowGameOver;
+      } else if (outcome.kind === 'none' || outcome.kind === 'innocentOut') {
+        delay = TOGETHER_RESULT_DELAY_MS;
+        action = hostStartNextNight;
+      }
+    }
+
+    if (!delay || !action) return;
+    const run = action;
+    const timer = window.setTimeout(() => run(), delay);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   /* ---------------- Mount: resume saved session ---------------- */
 

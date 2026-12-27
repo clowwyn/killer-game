@@ -387,7 +387,7 @@ function PlayerVote({ view, onVote }: { view: PartyView; onVote: (target: number
             />
             {allVoted ? (
               <WaitingPill>
-                {view.mode === 'players'
+                {view.mode !== 'arbiter'
                   ? 'Resolving the vote…'
                   : 'Waiting for the arbiter to continue…'}
               </WaitingPill>

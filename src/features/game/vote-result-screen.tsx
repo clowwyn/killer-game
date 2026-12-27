@@ -51,7 +51,8 @@ export function VoteResultScreen({
   const outcome = view.lastVote;
   if (!outcome) return null;
   const isHost = view.isHost;
-  const hostLabel = view.mode === 'players' ? 'host' : 'arbiter';
+  const isTogether = view.mode === 'together';
+  const hostLabel = view.mode === 'arbiter' ? 'arbiter' : 'host';
 
   if (outcome.kind === 'none') {
     return (
@@ -81,7 +82,11 @@ export function VoteResultScreen({
             Night falls again. The game continues.
           </p>
         </div>
-        {isHost ? (
+        {isTogether ? (
+          <div className="mt-auto pt-3 pb-[env(safe-area-inset-bottom)]">
+            <WaitingPill>Next night starts automatically…</WaitingPill>
+          </div>
+        ) : isHost ? (
           <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
             <Button size="lg" onClick={onStartNextNight}>
               <Play aria-hidden />
@@ -192,7 +197,15 @@ export function VoteResultScreen({
           They are out of the game and now a spectator.
         </p>
       </div>
-      {isHost ? (
+      {isTogether ? (
+        <div className="mt-auto pt-3 pb-[env(safe-area-inset-bottom)]">
+          <WaitingPill>
+            {outcome.killerWins
+              ? 'Final result coming up…'
+              : 'Next night starts automatically…'}
+          </WaitingPill>
+        </div>
+      ) : isHost ? (
         outcome.killerWins ? (
           <div className="mt-auto flex flex-col gap-2 pt-3 pb-[env(safe-area-inset-bottom)]">
             <Button size="lg" onClick={onShowGameOver}>
