@@ -117,9 +117,10 @@ No internet or relay needed:
 2. The phone passes to each player in shuffled order: **Pass to `<name>`** → swipe the
    role card (2 peeks max) → **I'm ready — pass on**.
 3. **Night**: pass the phone to the Killer (everyone else closes their eyes) → choose a
-   target; then pass to the Doctor if alive, then the Police if alive and not the
-   Killer's first-hand target. If the Killer targeted the Doctor first, the Doctor
-   still wakes and can choose themself to be revived.
+   target; then pass to the Doctor if alive, then the Police if alive — even if the
+   Killer targeted the Police, their guess just doesn't count after the verdict. If the
+   Killer targeted the Doctor first, the Doctor still wakes and can choose themself to
+   be revived.
 4. **Wake-up verdict** shows for everyone, then **Continue to discussion**.
 5. **Voting**: pass the phone to each living voter in turn (secret ballot + Skip). After
    the last vote it resolves automatically, including runoff passes between only the
@@ -144,7 +145,7 @@ No internet or relay needed:
 |---|---|---|
 | **Killer** | Red | Each night, chooses one living player to eliminate outside the app. |
 | **Doctor** | Green | Each night, picks the player they think the Killer chose — if right, that player is revived. The Doctor may pick themself, and choosing themself revives them even if the Killer targeted them that round. |
-| **Police** | Blue | Each night, points to the player they think is the Killer — if right, the Killer is caught and innocents win immediately. |
+| **Police** | Blue | Each night, points to the player they think is the Killer — if right, the Killer is caught and innocents win immediately, unless the Killer targeted the Police that night (then the guess doesn't count after the verdict). |
 | **Civilian** | Yellow | No night action. Discusses and votes by day. |
 
 Each player gets a sliding-door **role card**. Swipe up (or focus + `Enter` /
@@ -169,9 +170,10 @@ they are spectating. On the Arbiter's screen, three steps run in order:
 Skipped automatically when invalid:
 
 - A dead Doctor or Police has no action.
-- If the Killer targets the **Police** first-hand, the Police action is
-  disregarded — even if the Doctor saves the Police that night. The Doctor
-  step still runs first, so the Doctor can revive the Police.
+- If the Killer targets the **Police** first-hand, the Police **still wakes and
+  guesses** — but the accusation does not count after the verdict, even if the
+  Doctor saves the Police that night. The Doctor step still runs first, so the
+  Doctor can revive the Police.
 - If the Killer targets the **Doctor** first-hand, the Doctor **still wakes**.
   Pointing to themself revives them (the self-save catch); pointing to anyone
   else means the Doctor dies.
@@ -186,8 +188,9 @@ The same order runs automatically on each role's own phone:
 2. **Doctor** (if alive) is woken next and picks a player to revive — themself
    included. If the Killer targeted the Doctor and the Doctor picks themself,
    they are revived.
-3. **Police** (if alive and not the Killer's first-hand target) is woken last and
-   picks a player to catch.
+3. **Police** (if alive) is woken last — even if the Killer targeted them. They
+   still guess, but if the Killer targeted the Police that night their
+   accusation does not count after the verdict.
 4. **Civilians stay asleep** — they only see the waiting/sleep screen. Dead
    players see they are spectating. No player ever sees another role's screen.
 5. After the last action, the night resolves immediately and everyone gets the
@@ -201,9 +204,12 @@ Everyone gets a one-second **Wake up.** screen, then the verdict:
 - **Doctor missed** → the victim dies:
   - Victim's screen: black panel, red **You died! You are now a spectator.**
   - Everyone else: black panel, red **`<name>` is dead.**
-- **Police guessed the Killer** → game over for the innocents:
+- **Police guessed the Killer** → unless the Killer targeted the Police
+  first-hand, game over for the innocents:
   - Non-Killers: **Killer `<name>` caught by the police!** — *Innocents win.*
   - Killer: **You got Caught by the police!** — *You lose.*
+  If the Killer targeted the Police that night, the guess is ignored and the
+  night resolves normally (the Police dies unless the Doctor saved them).
 - If the Killer targeted themself, the Killer dies (fallback edge case).
 - If only **two players remain** with the Killer alive, the Killer has won —
   the host presses **See final result** after the death verdict.

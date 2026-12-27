@@ -83,12 +83,18 @@ describe('night resolution', () => {
     });
   });
 
-  it('Killer targets the Police first-hand: Police action is skipped, Doctor may still revive', () => {
-    // Victim is Police (2): police action is disregarded even if Doctor saves them.
-    expect(policeActs(ROLES, ALIVE5, targets(2, 2, 0))).toBe(false);
+  it('Killer targets the Police first-hand: Police still guesses, but the guess does not count', () => {
+    // Police (2) is the Killer's victim: they still wake and may accuse the Killer (0).
+    expect(policeActs(ROLES, ALIVE5, targets(2, null, 0))).toBe(true);
+    const ignored = evaluateNight(ROLES, ALIVE5, targets(2, null, 0));
+    expect(ignored.outcome).toEqual({ kind: 'died', victim: 2, killerWins: false });
+    expect(ignored.nextAlive[2]).toBe(false);
+    // If the Doctor saves the Police, nobody dies and the Police guess still doesn't count.
+    expect(policeActs(ROLES, ALIVE5, targets(2, 2, 0))).toBe(true);
     const saved = evaluateNight(ROLES, ALIVE5, targets(2, 2, 0));
     expect(saved.outcome).toEqual({ kind: 'saved', victim: 2, doctor: 1 });
     expect(saved.nextAlive).toEqual(ALIVE5);
+    // Doctor missing means the Police dies even though they named the Killer.
     const died = evaluateNight(ROLES, ALIVE5, targets(2, 4, 0));
     expect(died.outcome).toEqual({ kind: 'died', victim: 2, killerWins: false });
   });
@@ -101,7 +107,10 @@ describe('night resolution', () => {
   it('skips dead roles and reports Killer wins when only 2 players remain', () => {
     const alive = [true, true, true, false, false]; // killer, doctor, police alive
     expect(doctorActs(ROLES, alive, targets(2, null, null))).toBe(true);
-    expect(policeActs(ROLES, alive, targets(2, null, null))).toBe(false);
+    expect(policeActs(ROLES, alive, targets(2, null, null))).toBe(true);
+    const deadRoles = [true, false, false, true, true]; // killer, civilians alive
+    expect(doctorActs(ROLES, deadRoles, targets(3, null, null))).toBe(false);
+    expect(policeActs(ROLES, deadRoles, targets(3, null, null))).toBe(false);
     // Kill doctor -> alive 2 (killer + police) -> killer wins
     const result = evaluateNight(ROLES, alive, targets(1, 2, 2));
     expect(result.outcome).toEqual({ kind: 'died', victim: 1, killerWins: true });
@@ -124,9 +133,10 @@ describe('night resolution', () => {
     // Targeting the Doctor still runs the Doctor step first, then Police.
     expect(nextNightStep(ROLES, ALIVE5, targets(1, null, null))).toBe('doctor');
     expect(nextNightStep(ROLES, ALIVE5, targets(1, 1, null))).toBe('police');
-    // Killing police runs doctor then skips police.
+    // Targeting the Police still runs Doctor then Police; the guess just won't count.
     expect(nextNightStep(ROLES, ALIVE5, targets(2, null, null))).toBe('doctor');
-    expect(nextNightStep(ROLES, ALIVE5, targets(2, 4, null))).toBe('done');
+    expect(nextNightStep(ROLES, ALIVE5, targets(2, 4, null))).toBe('police');
+    expect(nextNightStep(ROLES, ALIVE5, targets(2, 4, 0))).toBe('done');
   });
 });
 

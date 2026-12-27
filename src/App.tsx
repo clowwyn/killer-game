@@ -56,7 +56,7 @@ const ROLE_ROWS = [
     role: 'Police',
     icon: Shield,
     color: 'text-[oklch(0.72_0.16_255)]',
-    text: 'Wakes third. Guesses the Killer — a right guess wins the game for the town.',
+    text: 'Wakes third. Guesses the Killer — a right guess wins for the town unless the Killer struck them first.',
   },
   {
     role: 'Civilian',
@@ -452,8 +452,9 @@ export default function App() {
                       <strong className="text-foreground">Night:</strong> the Killer chooses a
                       victim. Doctor guessing the victim means nobody dies — and the Doctor
                       may choose themself, reviving themself even if the Killer targeted them.
-                      Police catching the Killer wins instantly; only the Police action is
-                      skipped if the Killer targets the Police first.
+                      Police still gets to guess even if the Killer targeted them first, but
+                      that accusation doesn&apos;t count after the verdict. Police catching the
+                      Killer otherwise wins instantly.
                     </p>
                     <p>
                       <strong className="text-foreground">Day:</strong> discuss, then every

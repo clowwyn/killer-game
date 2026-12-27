@@ -36,7 +36,7 @@ export const ROLE_INFO: Record<
   police: {
     label: 'Police',
     tagline: 'One accusation can end the night.',
-    instruction: 'Each night, guess who the Killer is. If you name the Killer, the town wins immediately.',
+    instruction: 'Each night, guess who the Killer is. If you name the Killer, the town wins immediately — unless the Killer targeted you that same night.',
   },
   civilian: {
     label: 'Civilian',
@@ -156,19 +156,14 @@ export function nightActionCandidates(
   return aliveIndices.filter((index) => index !== you);
 }
 
-/** Police wakes only while alive and not the Killer's first-hand target. */
+/** Police wakes whenever alive and the Killer has acted — even if targeted. */
 export function policeActs(
   roles: RoleId[],
   alive: boolean[],
   targets: NightTargets,
 ): boolean {
   const police = roles.indexOf('police');
-  return (
-    police >= 0 &&
-    !!alive[police] &&
-    targets.killer !== null &&
-    targets.killer !== police
-  );
+  return police >= 0 && !!alive[police] && targets.killer !== null;
 }
 
 /** The next night step the arbiter has to register from the current targets. */
@@ -190,7 +185,9 @@ export interface NightEvaluation {
 
 /**
  * Resolve the night from the three registered targets.
- * - Police guessing the Killer ends the game for the innocents.
+ * - Police guessing the Killer ends the game for the innocents — unless the
+ *   Killer targeted the Police first-hand, in which case the guess is recorded
+ *   but doesn't count after the verdict.
  * - Doctor guessing the Killer's target revives them (nobody dies) — including
  *   when the Killer targeted the Doctor and the Doctor points to themself.
  * - Otherwise the target dies; if only two players remain with the Killer alive,

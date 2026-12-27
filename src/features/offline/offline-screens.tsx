@@ -52,7 +52,7 @@ const NIGHT_META: Record<
     icon: Shield,
     tone: 'text-[oklch(0.72_0.16_255)] border-[oklch(0.72_0.16_255/0.45)] bg-[oklch(0.72_0.16_255/0.1)]',
     confirm: 'Confirm accusation',
-    question: 'Who do you think is the Killer?',
+    question: 'Who do you think is the Killer? (Only counts if the Killer did not target you.)',
   },
 };
 
