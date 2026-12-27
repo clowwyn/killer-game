@@ -19,7 +19,24 @@ npm run preview
 npm test           # unit tests (rules, night resolution, voting/runoff)
 npm run typecheck
 npm run party:server  # optional local WebSocket relay on :8787
+npm run android:apk   # build web + sync Capacitor + assemble debug APK
+npm run android:open  # open the native project in Android Studio
 ```
+
+### Android APK & download button
+
+- The app now includes a **Capacitor 9** Android shell (`android/`, appId
+  `com.killer.nightgame`, app name **Killer**, background `#070607`) with the
+  generated Killer launcher icon and native splash (`assets/` → `@capacitor/assets`).
+- A download icon sits in the web app bar (hidden inside the native app) and opens
+  the **Install on your phone** sheet with **Download Android APK**.
+- Ready-to-sideload APK:
+  - `releases/Killer-android-debug.apk` (checksum in `releases/SHA256SUMS.txt`)
+  - served from `public/downloads/Killer-android-debug.apk` → `/downloads/Killer-android-debug.apk`
+  - version `1.0` (versionCode 1), package `com.killer.nightgame`, ~15.4 MB.
+- Install: copy/open the APK on Android, allow *Install unknown apps*. For online
+  play it uses the same `wss://impostor-why5.onrender.com` relay; one-phone play
+  works offline.
 
 ### Fast connections
 
@@ -217,9 +234,9 @@ still placeholder for now:
   role cards.
 - Avatars are colored initials (`player-avatar.tsx`).
 
-Drop real role images into `src/assets/` later and replace those components. There is
-no Capacitor Android shell in `killer-game` yet — the icons above cover the web build and
-installed PWA; an APK would need Capacitor added first.
+Drop real role images into `src/assets/` later and replace those components. The
+Capacitor Android shell and launcher icons/splash are now included (`android/` and
+`assets/`).
 
 ## Project structure
 

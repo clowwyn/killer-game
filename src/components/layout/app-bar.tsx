@@ -1,14 +1,16 @@
-import { CircleHelp, LogOut, ShieldCheck } from 'lucide-react';
+import { CircleHelp, Download, LogOut, ShieldCheck } from 'lucide-react';
 import killerMark from '@/assets/killer-mark.png';
 import { cn } from '@/lib/utils';
 
 interface AppBarProps {
+  /** Opens the Android download sheet. Omitted inside the native app (already installed). */
+  onDownload?: () => void;
   onHelp: () => void;
   onLeave?: () => void;
   title?: string;
 }
 
-export function AppBar({ onHelp, onLeave, title = 'Killer' }: AppBarProps) {
+export function AppBar({ onDownload, onHelp, onLeave, title = 'Killer' }: AppBarProps) {
   return (
     <header className="relative z-[2] flex items-center justify-between gap-2 px-4 pb-1.5 pt-4 max-[520px]:pt-[calc(14px+env(safe-area-inset-top))]">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -42,6 +44,17 @@ export function AppBar({ onHelp, onLeave, title = 'Killer' }: AppBarProps) {
             )}
           >
             <LogOut className="size-4" aria-hidden />
+          </button>
+        )}
+        {onDownload && (
+          <button
+            type="button"
+            onClick={onDownload}
+            aria-label="Download the Android app"
+            title="Get the Android app"
+            className="grid size-8 place-items-center rounded-full border border-border bg-foreground/[0.03] text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
+          >
+            <Download className="size-4" aria-hidden />
           </button>
         )}
         <span

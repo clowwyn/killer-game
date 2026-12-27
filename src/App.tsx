@@ -1,7 +1,9 @@
+import { Capacitor } from '@capacitor/core';
 import { ArrowLeft, Ghost, HeartPulse, Info, MoonStar, Shield, Skull, UserRound } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppBar } from '@/components/layout/app-bar';
+import { DownloadSheet } from '@/components/layout/download-sheet';
 import { PhoneShell } from '@/components/layout/phone-shell';
 import { SplashScreen } from '@/components/layout/splash-screen';
 import { Button } from '@/components/ui/button';
@@ -70,6 +72,8 @@ export default function App() {
   const view = party.view;
   const initialCode = useMemo(() => readPartyCodeFromLocation() ?? '', []);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const canDownloadApk = !Capacitor.isNativePlatform();
   const [mode, setMode] = useState<'local' | 'join'>(() => (initialCode ? 'join' : 'local'));
   const [joinSeed, setJoinSeed] = useState(initialCode);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -163,13 +167,14 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <PhoneShell>
         <div
-          inert={helpOpen || showSplash}
-          aria-hidden={helpOpen || showSplash || undefined}
+          inert={helpOpen || showSplash || downloadOpen}
+          aria-hidden={helpOpen || showSplash || downloadOpen || undefined}
           className="relative z-[1] flex min-h-0 flex-1 flex-col"
         >
           <AppBar
             onHelp={() => setHelpOpen(true)}
             onLeave={showLeave ? handleAppBarLeave : undefined}
+            onDownload={canDownloadApk ? () => setDownloadOpen(true) : undefined}
           />
 
           <div
@@ -353,6 +358,12 @@ export default function App() {
         <AnimatePresence>
           {showSplash && (
             <SplashScreen key="splash" onDismiss={() => setShowSplash(false)} />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {downloadOpen && !showSplash && !helpOpen && (
+            <DownloadSheet key="download" onClose={() => setDownloadOpen(false)} />
           )}
         </AnimatePresence>
 
