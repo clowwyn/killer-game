@@ -1,0 +1,340 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assignRoles,
+  ballotForVoter,
+  countVotes,
+  doctorActs,
+  evaluateNight,
+  emptyNightTargets,
+  MIN_PLAYERS,
+  nextNightStep,
+  policeActs,
+  resolveVoteRound,
+  runoffVoters,
+  SKIP_VOTE,
+  votersForVote,
+  type RoleId,
+} from './protocol';
+
+const ROLES: RoleId[] = ['killer', 'doctor', 'police', 'civilian', 'civilian'];
+const ALIVE5 = [true, true, true, true, true];
+
+describe('role assignment', () => {
+  it('assigns exactly one Killer, Doctor, Police and the rest Civilians', () => {
+    for (const count of [5, 6, 9]) {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const roles = assignRoles(count);
+        expect(roles).toHaveLength(count);
+        expect(roles.filter((role) => role === 'killer')).toHaveLength(1);
+        expect(roles.filter((role) => role === 'doctor')).toHaveLength(1);
+        expect(roles.filter((role) => role === 'police')).toHaveLength(1);
+        expect(roles.filter((role) => role === 'civilian')).toHaveLength(count - 3);
+      }
+    }
+  });
+
+  it('requires at least 5 players', () => {
+    expect(MIN_PLAYERS).toBe(5);
+    expect(() => assignRoles(4)).toThrow();
+  });
+});
+
+describe('night resolution', () => {
+  const targets = (killer: number, doctor: number | null, police: number | null) => ({
+    killer,
+    doctor,
+    police,
+  });
+
+  it('Killer targets a civilian; Doctor guessing wrong kills the victim', () => {
+    const result = evaluateNight(ROLES, ALIVE5, targets(4, 2, 2));
+    expect(result.outcome).toEqual({ kind: 'died', victim: 4, killerWins: false });
+    expect(result.nextAlive).toEqual([true, true, true, true, false]);
+  });
+
+  it('Doctor guessing the victim revives them — nobody dies', () => {
+    const result = evaluateNight(ROLES, ALIVE5, targets(4, 4, 2));
+    expect(result.outcome).toEqual({ kind: 'saved', victim: 4, doctor: 1 });
+    expect(result.nextAlive).toEqual(ALIVE5);
+  });
+
+  it('Police guessing the Killer catches them — innocents win', () => {
+    const result = evaluateNight(ROLES, ALIVE5, targets(3, 4, 0));
+    expect(result.outcome).toEqual({ kind: 'policeCaught', killer: 0 });
+    expect(result.nextAlive).toEqual(ALIVE5);
+  });
+
+  it('Killer targets the Doctor first-hand: Doctor action is skipped even if guessed', () => {
+    // Killer (0) kills Doctor (1). Doctor's registered target (1 = self) is ignored.
+    expect(doctorActs(ROLES, ALIVE5, targets(1, null, 0))).toBe(false);
+    const result = evaluateNight(ROLES, ALIVE5, targets(1, 1, null));
+    expect(result.outcome).toEqual({ kind: 'died', victim: 1, killerWins: false });
+    expect(result.nextAlive[1]).toBe(false);
+    // Police still acts (alive, not targeted) and can catch the Killer that night.
+    expect(policeActs(ROLES, ALIVE5, targets(1, null, 0))).toBe(true);
+    expect(evaluateNight(ROLES, ALIVE5, targets(1, null, 0)).outcome).toEqual({
+      kind: 'policeCaught',
+      killer: 0,
+    });
+  });
+
+  it('Killer targets the Police first-hand: Police action is skipped, Doctor may still revive', () => {
+    // Victim is Police (2): police action is disregarded even if Doctor saves them.
+    expect(policeActs(ROLES, ALIVE5, targets(2, 2, 0))).toBe(false);
+    const saved = evaluateNight(ROLES, ALIVE5, targets(2, 2, 0));
+    expect(saved.outcome).toEqual({ kind: 'saved', victim: 2, doctor: 1 });
+    expect(saved.nextAlive).toEqual(ALIVE5);
+    const died = evaluateNight(ROLES, ALIVE5, targets(2, 4, 0));
+    expect(died.outcome).toEqual({ kind: 'died', victim: 2, killerWins: false });
+  });
+
+  it('Police win can happen alongside a Doctor save', () => {
+    const result = evaluateNight(ROLES, ALIVE5, targets(3, 3, 0));
+    expect(result.outcome).toEqual({ kind: 'policeCaught', killer: 0, savedVictim: 3 });
+  });
+
+  it('skips dead roles and reports Killer wins when only 2 players remain', () => {
+    const alive = [true, true, true, false, false]; // killer, doctor, police alive
+    expect(doctorActs(ROLES, alive, targets(2, null, null))).toBe(true);
+    expect(policeActs(ROLES, alive, targets(2, null, null))).toBe(false);
+    // Kill doctor -> alive 2 (killer + police) -> killer wins
+    const result = evaluateNight(ROLES, alive, targets(1, 2, 2));
+    expect(result.outcome).toEqual({ kind: 'died', victim: 1, killerWins: true });
+    expect(result.nextAlive).toEqual([true, false, true, false, false]);
+  });
+
+  it('nextNightStep walks Killer -> Doctor -> Police -> done and skips unavailable roles', () => {
+    const steps = emptyNightTargets();
+    expect(nextNightStep(ROLES, ALIVE5, steps)).toBe('killer');
+    const t = targets(3, null, null);
+    expect(nextNightStep(ROLES, ALIVE5, t)).toBe('doctor');
+    expect(nextNightStep(ROLES, ALIVE5, targets(3, 4, null))).toBe('police');
+    expect(nextNightStep(ROLES, ALIVE5, targets(3, 4, 0))).toBe('done');
+    // Killing doctor skips doctor and goes to police.
+    expect(nextNightStep(ROLES, ALIVE5, targets(1, null, null))).toBe('police');
+    // Killing police runs doctor then skips police.
+    expect(nextNightStep(ROLES, ALIVE5, targets(2, null, null))).toBe('doctor');
+    expect(nextNightStep(ROLES, ALIVE5, targets(2, 4, null))).toBe('done');
+  });
+});
+
+describe('voting + runoff', () => {
+  const votes = (entries: [number, number][]) => new Map<number, number>(entries);
+  const roles: RoleId[] = ['killer', 'doctor', 'police', 'civilian', 'civilian'];
+
+  it('counts valid votes, skip votes, and ignores self-votes', () => {
+    const tally = countVotes(
+      5,
+      ALIVE5,
+      [0, 1, 2, 3, 4],
+      votes([
+        [0, 1],
+        [1, SKIP_VOTE],
+        [2, 0],
+        [3, 1],
+        [4, 4],
+      ]),
+      null,
+    );
+    expect(tally).toEqual({ tally: [1, 2, 0, 0, 0], skip: 1, total: 4 });
+  });
+
+  it('strict majority votes out the Killer and innocents win', () => {
+    const result = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 1],
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        [4, 0],
+      ]),
+    );
+    expect(result).toEqual({
+      kind: 'result',
+      outcome: { kind: 'killerOut', target: 0 },
+    });
+  });
+
+  it('strict majority votes out an innocent and reveals their role', () => {
+    const result = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 1],
+        [1, 2],
+        [2, 1],
+        [3, 1],
+        [4, 1],
+      ]),
+    );
+    expect(result).toEqual({
+      kind: 'result',
+      outcome: { kind: 'innocentOut', target: 1, role: 'doctor', killerWins: false },
+    });
+  });
+
+  it('skip majority / no majority means nobody is voted out', () => {
+    const skipped = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, SKIP_VOTE],
+        [1, SKIP_VOTE],
+        [2, SKIP_VOTE],
+        [3, 1],
+        [4, 2],
+      ]),
+    );
+    expect(skipped).toEqual({ kind: 'result', outcome: { kind: 'none', reason: 'skipped' } });
+    const noMajority = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 1],
+        [1, 2],
+        [2, 1],
+        [3, 2],
+        [4, SKIP_VOTE],
+      ]),
+    );
+    // 2-2-1: top two tied (2 > skip 1) -> runoff, not no-majority.
+    expect(noMajority).toEqual({ kind: 'runoff', candidates: [1, 2] });
+  });
+
+  it('2-2-1-0-0 goes to runoff: only the 3 non-tied players vote (skip still available)', () => {
+    const first = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 1],
+        [1, 2],
+        [2, 1],
+        [3, 2],
+        [4, 0],
+      ]),
+    );
+    expect(first).toEqual({ kind: 'runoff', candidates: [1, 2] });
+    expect(runoffVoters([0, 1, 2, 3, 4], [1, 2])).toEqual([0, 3, 4]);
+    expect(votersForVote(ALIVE5, [1, 2])).toEqual([0, 3, 4]);
+    expect(ballotForVoter(ALIVE5, [1, 2], 0)).toEqual([1, 2]);
+
+    // Tied candidates 1 and 2 don't vote; voters 0, 3, 4 choose between 1 and 2.
+    const verdict = resolveVoteRound(
+      ALIVE5,
+      roles,
+      [1, 2],
+      votes([
+        [0, 1],
+        [3, 2],
+        [4, 2],
+      ]),
+    );
+    expect(verdict).toEqual({
+      kind: 'result',
+      outcome: { kind: 'innocentOut', target: 2, role: 'police', killerWins: false },
+    });
+  });
+
+  it('a runoff can tie again and repeat with the same tied candidates', () => {
+    const alive = [true, true, true, true, false];
+    const r2 = resolveVoteRound(
+      alive,
+      roles,
+      [1, 2],
+      votes([
+        [0, 1],
+        [3, 2],
+      ]),
+    );
+    expect(r2).toEqual({ kind: 'runoff', candidates: [1, 2] });
+    const r3 = resolveVoteRound(
+      alive,
+      roles,
+      [1, 2],
+      votes([
+        [0, 1],
+        [3, 1],
+      ]),
+    );
+    expect(r3).toEqual({
+      kind: 'result',
+      outcome: { kind: 'innocentOut', target: 1, role: 'doctor', killerWins: false },
+    });
+  });
+
+  it('skip can end a runoff; plurality without a strict majority does not eject', () => {
+    const skipped = resolveVoteRound(
+      ALIVE5,
+      roles,
+      [1, 2],
+      votes([
+        [0, 1],
+        [3, SKIP_VOTE],
+        [4, SKIP_VOTE],
+      ]),
+    );
+    expect(skipped).toEqual({ kind: 'result', outcome: { kind: 'none', reason: 'skipped' } });
+
+    const plurality = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 3],
+        [1, 2],
+        [2, 3],
+        [3, 1],
+        [4, SKIP_VOTE],
+      ]),
+    );
+    // 2-1-1-1 (incl. 1 skip): top is unique but only 2/5, not a strict majority.
+    expect(plurality).toEqual({
+      kind: 'result',
+      outcome: { kind: 'none', reason: 'no-majority' },
+    });
+  });
+
+  it('everyone tied re-opens the ballot to everyone voting for someone else', () => {
+    const first = resolveVoteRound(
+      ALIVE5,
+      roles,
+      null,
+      votes([
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 4],
+        [4, 0],
+      ]),
+    );
+    expect(first).toEqual({ kind: 'runoff', candidates: [0, 1, 2, 3, 4] });
+    expect(runoffVoters([0, 1, 2, 3, 4], [0, 1, 2, 3, 4])).toEqual([0, 1, 2, 3, 4]);
+    expect(ballotForVoter(ALIVE5, [0, 1, 2, 3, 4], 0)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('voting out an innocent when 2 players remain marks killerWins', () => {
+    const alive = [true, true, true, false, false];
+    const roles3: RoleId[] = ['killer', 'civilian', 'civilian', 'civilian', 'civilian'];
+    const result = resolveVoteRound(
+      alive,
+      roles3,
+      null,
+      votes([
+        [0, 1],
+        [1, 2],
+        [2, 1],
+      ]),
+    );
+    expect(result).toEqual({
+      kind: 'result',
+      outcome: { kind: 'innocentOut', target: 1, role: 'civilian', killerWins: true },
+    });
+  });
+});

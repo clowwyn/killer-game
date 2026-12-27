@@ -1,0 +1,246 @@
+# Killer — Night Game
+
+A separate social-deduction party game living in `Documents/killer-game`.
+
+One **Killer** walks among the players. The **Doctor** tries to save the night's
+victim, the **Police** tries to catch the Killer, and the **Civilians** have to
+survive, discuss, and vote.
+
+The host is the **Arbiter** — they run the room and never hold a role.
+
+## Run it
+
+```bash
+cd Documents/killer-game
+npm install
+npm run dev        # Vite dev server
+npm run build      # type-check + production build (dist/)
+npm run preview
+npm test           # unit tests (rules, night resolution, voting/runoff)
+npm run typecheck
+npm run party:server  # optional local WebSocket relay on :8787
+```
+
+### Fast connections
+
+The game uses the same hosted WebSocket relay as the fast party mode from the
+other project, so joining is one WebSocket connection per device (no peer
+discovery or WebRTC).
+
+- Default relay: `wss://impostor-why5.onrender.com` (rooms are named
+  `killer-<CODE>`, so they don't collide with the other game).
+- Override with `VITE_PARTY_WS_URL` (e.g. `ws://127.0.0.1:8787` against a local
+  relay, or your own `wss://` deployment).
+- `server/party-server.mjs` is a copy of the small relay server if you want to
+  self-host another instance.
+
+### Deploying Killer on Vercel
+
+The same Render relay already used by One Impostor works for Killer — no new Render
+service is required.
+
+- Import this folder as a Vercel project (or set **Root Directory** to `killer-game`
+  if it lives inside a repo).
+- **Framework Preset:** Vite · **Build Command:** `npm run build` · **Output
+  Directory:** `dist` · **Install Command:** `npm install` (Node 22).
+- **Environment variable (optional):** `VITE_PARTY_WS_URL` =
+  `wss://impostor-why5.onrender.com` (type **Config**, Production + Preview). It is
+  optional because the app already defaults to that relay URL; set it explicitly if
+  you want to override or keep the config visible in Vercel.
+
+## How to play
+
+### Setup & modes
+
+The home screen is **Who's playing?** (same layout as One Impostor's setup):
+
+- Add at least **5 players** on the Players card, then **Proceed** → **Ready to play** →
+  **Start game** to play **offline pass-and-play on one phone**.
+- Or use **Play with other devices**: **Host as Arbiter** creates a hosted room, or
+  **Join with code** opens the full-screen **Join a party** page (Party code, Your name,
+  **Join party**, **Play on this phone instead**). Opening an invite link
+  `?party=CODE` lands on that same page with the code auto-filled and your last name
+  pre-filled; the code stays in the address bar while you're in the party.
+
+The palette is warm **black + crimson red + gold** (no purple). All artwork is still a
+placeholder.
+
+### Offline pass-and-play
+
+No internet or relay needed:
+
+1. Add players (min 5) → Proceed → Start game.
+2. The phone passes to each player in shuffled order: **Pass to `<name>`** → swipe the
+   role card (2 peeks max) → **I'm ready — pass on**.
+3. **Night**: pass the phone to the Killer (everyone else closes their eyes) → choose a
+   target; then pass to the Doctor if they act, then the Police if they act. Dead or
+   first-hand-targeted roles are skipped automatically.
+4. **Wake-up verdict** shows for everyone, then **Continue to discussion**.
+5. **Voting**: pass the phone to each living voter in turn (secret ballot + Skip). After
+   the last vote it resolves automatically, including runoff passes between only the
+   non-tied voters. Dead players don't get the phone for votes.
+6. Results, next night, killer-wins / innocents-win and **New game** / **Back to setup**
+   work the same as the hosted game.
+
+### Hosted lobby (online)
+
+- The Arbiter creates a room and shares the 5-character code. Players join with
+  their name + code on their own phones.
+- Minimum **5 players** to start. The Arbiter is not included in the player
+  list and receives no role.
+- There is no setup screen after the Arbiter presses **Start game** — roles are
+  assigned randomly immediately.
+
+### Roles
+
+| Role | Color | Ability |
+|---|---|---|
+| **Killer** | Red | Each night, chooses one living player to eliminate outside the app. |
+| **Doctor** | Green | Each night, points to the player they think the Killer chose — if right, that player is revived. |
+| **Police** | Blue | Each night, points to the player they think is the Killer — if right, the Killer is caught and innocents win immediately. |
+| **Civilian** | Yellow | No night action. Discusses and votes by day. |
+
+Each player gets a sliding-door **role card**. Swipe up (or focus + `Enter` /
+`Space` / `ArrowUp`) to peek behind the door. **Two peeks maximum**, then the
+card locks. Tap **Got it — I'm ready** once you've seen your role. The Arbiter
+sees a check row of who is ready and presses **Continue to night** when
+everyone is done.
+
+### Night (the Arbiter registers the room's actions)
+
+All living players see **Goodnight** and stay on that screen. Dead players see
+they are spectating. On the Arbiter's screen, three steps run in order:
+
+1. **Killer wakes** → the Arbiter taps the player the Killer pointed to and
+   confirms.
+2. **Doctor wakes** → the Arbiter taps the player the Doctor pointed to and
+   confirms.
+3. **Police wakes** → the Arbiter taps the player the Police pointed to and
+   confirms.
+
+Skipped automatically when invalid:
+
+- A dead Doctor or Police has no action.
+- If the Killer targets the **Doctor** first-hand, the Doctor's action is
+  disregarded (the Doctor cannot save themself).
+- If the Killer targets the **Police** first-hand, the Police action is
+  disregarded — even if the Doctor saves the Police that night. The Doctor
+  step still runs first, so the Doctor can revive the Police.
+
+When all steps are done, the Arbiter presses **Complete night**. Everyone gets
+a one-second **Wake up.** screen, then the verdict:
+
+- **Doctor guessed the victim** → *No one died this round. Doctor revived
+  `<name>`.* The victim stays in the game.
+- **Doctor missed** → the victim dies:
+  - Victim's screen: black panel, red **You died! You are now a spectator.**
+  - Everyone else: black panel, red **`<name>` is dead.**
+- **Police guessed the Killer** → game over for the innocents:
+  - Non-Killers: **Killer `<name>` caught by the police!** — *Innocents win.*
+  - Killer: **You got Caught by the police!** — *You lose.*
+- If the Killer targeted themself, the Killer dies (fallback edge case).
+- If only **two players remain** with the Killer alive, the Killer has won —
+  the Arbiter presses **See final result** after the death verdict.
+
+For normal nights the Arbiter presses **Continue to discussion**.
+
+### Discussion & voting
+
+All living players discuss, then vote on their own phone for another living
+player or **Skip vote**. Dead players are spectators and don't vote. The
+Arbiter sees every living player with the same small check icon used for role
+confirmations and can press **Continue** only after everyone has voted.
+Votes aren't revealed until the Arbiter continues.
+
+Voting rules:
+
+- Every living voter must cast one vote (a suspect or Skip).
+- A player is voted out only with a **strict majority of all votes cast**; skip
+  counts toward the total.
+- If the highest player vote is **tied** (e.g. `2-2-1-0-0`) and beats Skip,
+  there is a **runoff vote**: only the tied players can be voted for, and only
+  the other living players vote (tied candidates sit out with a *Tied for the
+  vote* card). **Skip is still available** in the runoff.
+- If everyone living is tied, everyone votes again for someone else (plus
+  Skip). If the runoff ties again, it repeats until it breaks.
+- A runoff ends with no one out if Skip wins or nobody gets a strict majority.
+- A unique plurality without a strict majority does not eject anyone.
+
+Results:
+
+- **No one voted out** → *No one was voted out.* (skipped / no majority) — the
+  Arbiter starts the next night.
+- **Innocent voted out** → reveal animation: **`<name>` is not the killer**,
+  followed by their big colored role (**Civilian**, **Doctor**, or **Police**).
+  They become a spectator. The Arbiter starts the next night (or **See final
+  result** if only two players remain with the Killer alive).
+- **Killer voted out** → non-Killers see **`<name>` is the killer** / *Innocents
+  win.*; the Killer sees **You Lose! You got voted out.** The game is over.
+
+### Winning
+
+- **Innocents win** when the Police catches the Killer at night or the Killer
+  is voted out.
+- **Killer wins** when only two players remain (the Killer and one other).
+
+Terminal screens give the Arbiter **New game** (new roles, same room) and
+**Back to lobby**.
+
+## What's a placeholder
+
+All artwork is intentionally a placeholder for now:
+
+- `src/features/game/art.tsx` — dashed `ArtPlaceholder` boxes (home hero).
+- `src/features/game/role-card.tsx` — dashed "Role art placeholder" panel on
+  role cards.
+- `src/components/layout/app-bar.tsx` — CSS square with a moon icon instead of
+  a logo image.
+- Avatars are colored initials (`player-avatar.tsx`).
+
+Drop real images into `src/assets/` later and replace those components.
+
+## Project structure
+
+```text
+killer-game/
+├─ index.html
+├─ package.json / package-lock.json
+├─ vite.config.ts / vitest.config.ts / tsconfig.json
+├─ .env.example
+├─ server/party-server.mjs   copied WebSocket relay (optional self-host)
+└─ src/
+   ├─ main.tsx / App.tsx / index.css
+   ├─ styles/                theme, fonts, base, phone shell surfaces
+   ├─ lib/                   utils, motion, random, identity
+   ├─ components/
+   │  ├─ ui/                 button, card, input, alert
+   │  └─ layout/             phone-shell, app-bar
+   ├─ party/
+   │  ├─ protocol.ts         roles, phases, night/vote pure rules, snapshots
+   │  ├─ protocol.test.ts    unit tests
+   │  ├─ transport.ts        WebSocket relay room + auto reconnect
+   │  └─ useParty.ts         Arbiter authority, snapshots, persistence
+   └─ features/game/
+      ├─ home-screen.tsx
+      ├─ lobby-screen.tsx
+      ├─ roles-screen.tsx
+      ├─ role-card.tsx       two-peek sliding door
+      ├─ night-screen.tsx    Arbiter wizard + Goodnight screens
+      ├─ night-result-screen.tsx
+      ├─ vote-screen.tsx     discussion + vote + runoff + skip
+      ├─ vote-result-screen.tsx
+      ├─ game-over-screen.tsx
+      └─ art.tsx, ui.tsx, player-avatar.tsx
+```
+
+## Persistence & reconnects
+
+- Host state is saved on every change (`localStorage` key
+  `killer-game:host`) and restored on reload — phase, roles, alive flags, ready
+  marks, current night step/targets, votes/runoff, and results survive a host
+  refresh. The Arbiter's room reopens automatically.
+- Guests are saved in `killer-game:guest` and silently rejoin the same slot on
+  reload (same device id via `killer-game:client-id`). A different device can't
+  take a live player's name.
+- The WebSocket transport reconnects automatically; the existing hellos and
+  snapshots resync everyone.
