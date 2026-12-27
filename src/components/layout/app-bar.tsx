@@ -6,6 +6,8 @@ interface AppBarProps {
   /** Opens the Android download sheet. Omitted inside the native app (already installed). */
   onDownload?: () => void;
   onHelp: () => void;
+  /** Opens the version & commit info sheet. */
+  onInfo: () => void;
   onLeave?: () => void;
   /** Together mode only: toggles spoken turn announcements. */
   soundOn?: boolean;
@@ -16,6 +18,7 @@ interface AppBarProps {
 export function AppBar({
   onDownload,
   onHelp,
+  onInfo,
   onLeave,
   soundOn = true,
   onToggleSound,
@@ -89,14 +92,16 @@ export function AppBar({
             <Download className="size-4" aria-hidden />
           </button>
         )}
-        <span
-          role="img"
-          aria-label="Works offline"
-          title="Works offline"
-          className="grid size-8 place-items-center rounded-full border border-gold/30 bg-gold/[0.06] text-gold"
+        <button
+          type="button"
+          onClick={onInfo}
+          aria-label="Version and commit info"
+          title="Version & commit info"
+          data-version-info
+          className="grid size-8 place-items-center rounded-full border border-gold/30 bg-gold/[0.06] text-gold transition-colors hover:bg-gold/[0.12]"
         >
           <ShieldCheck className="size-4" aria-hidden />
-        </span>
+        </button>
       </div>
     </header>
   );

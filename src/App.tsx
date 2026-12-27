@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getSoundEnabled, setSoundEnabled, unlockAudio } from '@/audio/cues';
 import { useTogetherAudio } from '@/audio/useTogetherAudio';
+import { AboutSheet } from '@/components/layout/about-sheet';
 import { AppBar } from '@/components/layout/app-bar';
 import { DownloadSheet } from '@/components/layout/download-sheet';
 import { PhoneShell } from '@/components/layout/phone-shell';
@@ -75,6 +76,8 @@ export default function App() {
   const initialCode = useMemo(() => readPartyCodeFromLocation() ?? '', []);
   const [helpOpen, setHelpOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const closeAbout = () => setAboutOpen(false);
   const [soundOn, setSoundOn] = useState(() => getSoundEnabled());
   const canDownloadApk = !Capacitor.isNativePlatform();
   const [mode, setMode] = useState<'local' | 'join'>(() => (initialCode ? 'join' : 'local'));
@@ -190,12 +193,13 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <PhoneShell>
         <div
-          inert={helpOpen || showSplash || downloadOpen}
-          aria-hidden={helpOpen || showSplash || downloadOpen || undefined}
+          inert={helpOpen || showSplash || downloadOpen || aboutOpen}
+          aria-hidden={helpOpen || showSplash || downloadOpen || aboutOpen || undefined}
           className="relative z-[1] flex min-h-0 flex-1 flex-col"
         >
           <AppBar
             onHelp={() => setHelpOpen(true)}
+            onInfo={() => setAboutOpen(true)}
             onLeave={showLeave ? handleAppBarLeave : undefined}
             onDownload={canDownloadApk ? () => setDownloadOpen(true) : undefined}
             soundOn={soundOn}
@@ -390,8 +394,14 @@ export default function App() {
         </AnimatePresence>
 
         <AnimatePresence>
-          {downloadOpen && !showSplash && !helpOpen && (
+          {downloadOpen && !showSplash && !helpOpen && !aboutOpen && (
             <DownloadSheet key="download" onClose={() => setDownloadOpen(false)} />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {aboutOpen && !showSplash && !helpOpen && !downloadOpen && (
+            <AboutSheet key="about" onClose={closeAbout} />
           )}
         </AnimatePresence>
 
