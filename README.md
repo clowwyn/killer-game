@@ -65,6 +65,14 @@ The home screen is **Who's playing?** (same layout as One Impostor's setup):
 The palette is warm **black + crimson red + gold** (no purple). All artwork is still a
 placeholder.
 
+### Launch splash
+
+Every page load plays the same launch splash animation as One Impostor: the placeholder
+logo springs in over pulsing rings, the **Killer** wordmark and *Pass & play party game*
+tagline rise in, and a slim loader sweeps with *Shuffling the roles*. It auto-dismisses
+after ~2.3s (0.9s with reduced motion), can be skipped with a tap, and the app underneath
+stays inert/hidden from assistive tech until it's gone.
+
 ### Offline pass-and-play
 
 No internet or relay needed:
