@@ -22,7 +22,6 @@ import { Input } from '@/components/ui/input';
 import { PlayerAvatar } from '@/features/game/player-avatar';
 import { cn } from '@/lib/utils';
 import { MIN_PLAYERS, ROLE_INFO } from '@/party/protocol';
-import { loadPlayerName } from '@/party/useParty';
 
 interface HomeScreenProps {
   players: string[];
@@ -33,8 +32,8 @@ interface HomeScreenProps {
   onClearError: () => void;
   onStartGame: () => void;
   onHost: () => void;
-  onHostPlayers: (hostName: string) => void;
-  onHostTogether: (hostName: string) => void;
+  onHostPlayers: () => void;
+  onHostTogether: () => void;
   onJoinClick: () => void;
 }
 
@@ -60,7 +59,6 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState('');
-  const [hostName, setHostName] = useState(() => loadPlayerName());
   const enough = players.length >= MIN_PLAYERS;
 
   const add = (event?: FormEvent) => {
@@ -255,18 +253,7 @@ export function HomeScreen({
             auto-advance.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2.5">
-          <Input
-            id="setup-host-name"
-            value={hostName}
-            maxLength={20}
-            autoComplete="off"
-            placeholder="Your name (to host & play)"
-            onChange={(event) => {
-              setHostName(event.target.value);
-              onClearError();
-            }}
-          />
+        <CardContent>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"
@@ -275,7 +262,7 @@ export function HomeScreen({
               disabled={busy}
               onClick={() => {
                 onClearError();
-                onHostTogether(hostName);
+                onHostTogether();
               }}
             >
               <Volume2 aria-hidden />
@@ -288,7 +275,7 @@ export function HomeScreen({
               disabled={busy}
               onClick={() => {
                 onClearError();
-                onHostPlayers(hostName);
+                onHostPlayers();
               }}
             >
               <Crown aria-hidden />

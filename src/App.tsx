@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GameOverScreen } from '@/features/game/game-over-screen';
 import { HomeScreen } from '@/features/game/home-screen';
+import { HostSheet } from '@/features/game/host-sheet';
 import { JoinPartyScreen } from '@/features/game/join-screen';
 import { LobbyScreen } from '@/features/game/lobby-screen';
 import { NightResultScreen } from '@/features/game/night-result-screen';
@@ -27,7 +28,7 @@ import {
 } from '@/features/offline/offline-screens';
 import { iosEase, iosTween } from '@/lib/motion';
 import { offlineToPartyView, useOfflineGame } from '@/offline/useOfflineGame';
-import { readPartyCodeFromLocation } from '@/party/protocol';
+import { readPartyCodeFromLocation, type PartyMode } from '@/party/protocol';
 import { useParty } from '@/party/useParty';
 
 /** Keep `?party=CODE` in the address bar for guests so a refresh offers Rejoin. */
@@ -77,7 +78,14 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [hostSheetMode, setHostSheetMode] = useState<PartyMode | null>(null);
+  const showHostSheet = hostSheetMode !== null;
   const closeAbout = () => setAboutOpen(false);
+  const closeHostSheet = () => {
+    if (party.status === 'connecting') party.leaveParty();
+    party.clearError();
+    setHostSheetMode(null);
+  };
   const [soundOn, setSoundOn] = useState(() => getSoundEnabled());
   const canDownloadApk = !Capacitor.isNativePlatform();
   const [mode, setMode] = useState<'local' | 'join'>(() => (initialCode ? 'join' : 'local'));
@@ -96,6 +104,11 @@ export default function App() {
   }, []);
 
   useTogetherAudio(view);
+
+  // Close the host sheet once the party room is open.
+  useEffect(() => {
+    if (view) setHostSheetMode(null);
+  }, [view]);
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -193,8 +206,8 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <PhoneShell>
         <div
-          inert={helpOpen || showSplash || downloadOpen || aboutOpen}
-          aria-hidden={helpOpen || showSplash || downloadOpen || aboutOpen || undefined}
+          inert={helpOpen || showSplash || downloadOpen || aboutOpen || showHostSheet}
+          aria-hidden={helpOpen || showSplash || downloadOpen || aboutOpen || showHostSheet || undefined}
           className="relative z-[1] flex min-h-0 flex-1 flex-col"
         >
           <AppBar
@@ -371,9 +384,9 @@ export default function App() {
                       party.clearError();
                     }}
                     onStartGame={offline.startGame}
-                    onHost={party.createParty}
-                    onHostPlayers={(hostName) => party.createParty('players', hostName)}
-                    onHostTogether={(hostName) => party.createParty('together', hostName)}
+                    onHost={() => setHostSheetMode('arbiter')}
+                    onHostPlayers={() => setHostSheetMode('players')}
+                    onHostTogether={() => setHostSheetMode('together')}
                     onJoinClick={() => {
                       party.clearError();
                       setJoinSeed('');
@@ -402,6 +415,20 @@ export default function App() {
         <AnimatePresence>
           {aboutOpen && !showSplash && !helpOpen && !downloadOpen && (
             <AboutSheet key="about" onClose={closeAbout} />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {hostSheetMode && !showSplash && !helpOpen && !downloadOpen && !aboutOpen && (
+            <HostSheet
+              key={`host-${hostSheetMode}`}
+              mode={hostSheetMode}
+              busy={party.status === 'connecting'}
+              error={party.error}
+              onClose={closeHostSheet}
+              onCreate={(hostMode, hostName) => party.createParty(hostMode, hostName)}
+              onDirty={party.clearError}
+            />
           )}
         </AnimatePresence>
 
