@@ -221,7 +221,7 @@ export default function App() {
                     <LobbyScreen
                       view={view}
                       onStartGame={party.hostStartGame}
-                      onLeave={party.leaveParty}
+                      onLeave={handleAppBarLeave}
                     />
                   ) : view.phase === 'roles' ? (
                     <RolesScreen
