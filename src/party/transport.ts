@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Party transport for Killer.
  *
  * One WebSocket per device to the hosted party relay (same Kahoot-style
