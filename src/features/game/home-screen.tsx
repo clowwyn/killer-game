@@ -279,7 +279,7 @@ export function HomeScreen({
               }}
             >
               <Volume2 aria-hidden />
-              <span className="truncate">{busy ? 'Openingâ€¦' : 'Play Together (in-person)'}</span>
+              <span className="truncate">Play Together (in-person)</span>
             </Button>
             <Button
               variant="outline"
@@ -292,7 +292,7 @@ export function HomeScreen({
               }}
             >
               <Crown aria-hidden />
-              <span className="truncate">{busy ? 'Openingâ€¦' : 'Host & Play (Online)'}</span>
+              <span className="truncate">Host &amp; Play (Online)</span>
             </Button>
             <Button
               variant="outline"
@@ -305,7 +305,7 @@ export function HomeScreen({
               }}
             >
               <Crown aria-hidden />
-              <span className="truncate">{busy ? 'Openingâ€¦' : 'Host as Arbiter'}</span>
+              <span className="truncate">Host as Arbiter</span>
             </Button>
             <Button
               variant="outline"
