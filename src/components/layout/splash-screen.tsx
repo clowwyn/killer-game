@@ -87,7 +87,7 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...iosSheetSpring, delay: 0.24 }}
         >
-          Killer
+          One Night
         </motion.h1>
 
         <motion.p

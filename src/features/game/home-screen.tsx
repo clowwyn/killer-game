@@ -162,7 +162,7 @@ export function HomeScreen({
 
   return (
     <section
-      aria-label="Killer setup"
+      aria-label="One Night setup"
       data-screen="home"
       className="flex flex-[1_0_auto] flex-col gap-3.5"
     >

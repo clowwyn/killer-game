@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.killer.nightgame',
-  appName: 'Killer',
+  appName: 'One Night',
   webDir: 'dist',
   backgroundColor: '#070607',
   android: {

@@ -71,7 +71,7 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
           </div>
           <div className="min-w-0 pt-0.5">
             <h2 id="about-sheet-title" className="text-lg font-semibold tracking-[-0.025em]">
-              Killer
+              One Night
             </h2>
             <p className="mt-0.5 text-xs leading-[1.45] text-muted-foreground">
               Version &amp; build details

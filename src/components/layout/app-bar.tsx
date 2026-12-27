@@ -22,7 +22,7 @@ export function AppBar({
   onLeave,
   soundOn = true,
   onToggleSound,
-  title = 'Killer',
+  title = 'One Night',
 }: AppBarProps) {
   return (
     <header className="relative z-[2] flex items-center justify-between gap-2 px-4 pb-1.5 pt-4 max-[520px]:pt-[calc(14px+env(safe-area-inset-top))]">

@@ -1,4 +1,4 @@
-# Killer — Night Game
+# One Night — Night Game
 
 A separate social-deduction party game living in `Documents/killer-game`.
 
@@ -29,8 +29,8 @@ npm run android:open  # open the native project in Android Studio
 ### Android APK & download button
 
 - The app now includes a **Capacitor 9** Android shell (`android/`, appId
-  `com.killer.nightgame`, app name **Killer**, background `#070607`) with the
-  generated Killer launcher icon and native splash.
+  `com.killer.nightgame`, app name **One Night**, background `#070607`) with the
+  generated One Night launcher icon and native splash.
 - The Android adaptive launcher icon uses full-bleed artwork (`mipmap-anydpi-v26`
   with no extra inset, foreground/background generated at proper 108dp densities),
   so the artwork fills the visible launcher tile instead of sitting small inside a
@@ -38,8 +38,8 @@ npm run android:open  # open the native project in Android Studio
 - A download icon sits in the web app bar (hidden inside the native app) and opens
   the **Install on your phone** sheet with **Download Android APK**.
 - Ready-to-sideload APK:
-  - `releases/Killer-android-debug.apk` (checksum in `releases/SHA256SUMS.txt`)
-  - served from `public/downloads/Killer-android-debug.apk` → `/downloads/Killer-android-debug.apk`
+  - `releases/OneNight-android-debug.apk` (checksum in `releases/SHA256SUMS.txt`)
+  - served from `public/downloads/OneNight-android-debug.apk` → `/downloads/OneNight-android-debug.apk`
   - version `1.0` (versionCode 1), package `com.killer.nightgame`, ~15.4 MB.
 - Install: copy/open the APK on Android, allow *Install unknown apps*. For online
   play it uses the same `wss://impostor-why5.onrender.com` relay; one-phone play
@@ -58,9 +58,9 @@ discovery or WebRTC).
 - `server/party-server.mjs` is a copy of the small relay server if you want to
   self-host another instance.
 
-### Deploying Killer on Vercel
+### Deploying One Night on Vercel
 
-The same Render relay already used by One Impostor works for Killer — no new Render
+The same Render relay already used by One Impostor works for One Night — no new Render
 service is required.
 
 - Import this folder as a Vercel project (or set **Root Directory** to `killer-game`

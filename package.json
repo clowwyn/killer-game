@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Killer — a night-action social deduction party game with an arbiter host.",
+  "description": "One Night — a night-action social deduction party game with an arbiter host.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

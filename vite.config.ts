@@ -42,8 +42,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'killer.png'],
       manifest: {
-        name: 'Killer — Night Game',
-        short_name: 'Killer',
+        name: 'One Night — Night Game',
+        short_name: 'One Night',
         description:
           'A night-action social deduction party game. One Killer, a Doctor, a Police officer and Civilians.',
         lang: 'en',

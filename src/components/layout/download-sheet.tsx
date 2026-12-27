@@ -28,7 +28,7 @@ export function DownloadSheet({ onClose }: DownloadSheetProps) {
     };
   }, [onClose]);
 
-  const apkHref = `${import.meta.env.BASE_URL}downloads/Killer-android-debug.apk`;
+  const apkHref = `${import.meta.env.BASE_URL}downloads/OneNight-android-debug.apk`;
 
   return (
     <div
@@ -77,14 +77,14 @@ export function DownloadSheet({ onClose }: DownloadSheetProps) {
               Install on your phone
             </h2>
             <p className="mt-1 text-xs leading-[1.45] text-muted-foreground">
-              Get Killer as an app. Leave it open in Safari to add it to your Home Screen.
+              Get One Night as an app. Leave it open in Safari to add it to your Home Screen.
             </p>
           </div>
         </div>
 
         <a
           href={apkHref}
-          download="Killer-android-debug.apk"
+          download="OneNight-android-debug.apk"
           type="application/vnd.android.package-archive"
           className="inline-flex h-[50px] w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-transparent bg-primary px-4 text-[14.5px] font-medium leading-none tracking-[-0.005em] text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.28),0_12px_28px_-12px_oklch(0.62_0.21_25/0.85)] transition-[background-color,transform] duration-150 hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
@@ -92,7 +92,7 @@ export function DownloadSheet({ onClose }: DownloadSheetProps) {
           Download Android APK
         </a>
         <p className="-mt-2 text-center font-mono text-[9.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-          Killer-android-debug.apk · v1.0
+          OneNight-android-debug.apk · v1.0
         </p>
 
         <div className="flex flex-col gap-2 rounded-2xl border border-border bg-foreground/[0.03] px-3 py-2.5 text-left text-[11px] leading-[1.55] text-muted-foreground">
