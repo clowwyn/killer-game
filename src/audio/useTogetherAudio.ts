@@ -29,12 +29,12 @@ function cueFor(view: PartyView): { key: string; cue: AudioCue } | null {
   return null;
 }
 
-/** Announces night turns and phase changes out loud on every device in Together mode. */
+/** Announces night turns and phase changes on the host device in Together mode. */
 export function useTogetherAudio(view: PartyView | null): void {
   const lastKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!view || view.mode !== 'together') {
+    if (!view || view.mode !== 'together' || !view.isHost) {
       lastKeyRef.current = null;
       return;
     }

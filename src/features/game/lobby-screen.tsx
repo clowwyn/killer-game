@@ -50,7 +50,7 @@ export function LobbyScreen({ view, onStartGame, onLeave }: LobbyScreenProps) {
             ? isArbiter
               ? 'Share the code. Players join from their own phones.'
               : isTogether
-                ? 'Everyone is together — share the code or link. Sound cues announce each turn.'
+                ? 'Everyone is together — share the code or link. Turn cues play on the host’s phone.'
                 : 'You host and play. Share the code or link so others can join.'
             : `Wait for the ${isPlayersMode ? 'host' : 'Arbiter'} to start the game. Need at least 5 players.`}
         </p>

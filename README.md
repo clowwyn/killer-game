@@ -88,8 +88,9 @@ The home screen is **Who's playing?** (same layout as One Impostor's setup):
     the host taps continue between phases.
   - **Play Together (in-person)**: type your name and host a room for players who
     are together in the same place, each with their own phone. No host management
-    during play — phases advance automatically and every device speaks each turn
-    aloud (Killer's turn, Doctor's turn, Police's turn). See below.
+    during play — phases advance automatically and the host's phone speaks each turn
+    aloud (Killer's turn, Doctor's turn, Police's turn) while everyone else stays
+    silent. See below.
   - **Join with code** opens the full-screen **Join a party** page (Party code, Your name,
     **Join party**, **Play on this phone instead**). Opening an invite link
     `?party=CODE` lands on that same page with the code auto-filled and your last name
@@ -226,14 +227,15 @@ This mode is for players in the same room, each with their own phone:
     after a short pause the next night starts automatically.
   - Terminal results (caught Killer, killer wins, voted out) stop for the host to
     press **New game** or **Back to lobby**.
-- **Audio announcements on every device**:
+- **Audio announcements on the host device only** (guests stay silent):
   - **“Killer's turn”**, **“Doctor's turn”**, **“Police's turn”** play as each
-    night step begins (the active player's phone included).
+    night step begins.
   - **“Wake up”** plays when the verdict opens; **“Daytime. Discuss and vote.”**
     plays when voting opens; win cues play at the end.
-  - Voice clips are bundled in `public/audio/` (no internet TTS needed) and
-    unlocked on first tap. Use the speaker button in the top bar to mute/unmute;
-    the setting is remembered.
+  - Voice clips are bundled MP3s in `public/audio/` using the natural
+    `en-US-EmmaNeural` voice (no internet TTS needed) and unlocked on first tap.
+    Use the speaker button in the host's top bar to mute/unmute; the setting is
+    remembered.
 
 Everyone gets a one-second **Wake up.** screen, then the verdict:
 

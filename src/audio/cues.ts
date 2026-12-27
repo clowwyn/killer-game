@@ -52,7 +52,7 @@ function getAudioContext(): AudioContext | null {
 
 function audioUrl(cue: AudioCue): string {
   const base = import.meta.env.BASE_URL || './';
-  return `${base}audio/${cue}.wav`;
+  return `${base}audio/${cue}.mp3`;
 }
 
 function preloadCues(ctx: AudioContext): Promise<void> {

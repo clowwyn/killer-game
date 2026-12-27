@@ -199,7 +199,7 @@ export default function App() {
             onLeave={showLeave ? handleAppBarLeave : undefined}
             onDownload={canDownloadApk ? () => setDownloadOpen(true) : undefined}
             soundOn={soundOn}
-            onToggleSound={view?.mode === 'together' ? toggleSound : undefined}
+            onToggleSound={view?.mode === 'together' && view.isHost ? toggleSound : undefined}
           />
 
           <div
@@ -469,10 +469,11 @@ export default function App() {
                     <p>
                       <strong className="text-foreground">Play Together (in-person):</strong>{' '}
                       everyone is together with their own phone. After the host starts the
-                      room, phases advance automatically — no host managing. Every device
-                      announces each turn out loud (&ldquo;Killer&apos;s turn&rdquo;,
-                      &ldquo;Doctor&apos;s turn&rdquo;, &ldquo;Police&apos;s turn&rdquo;).
-                      Use the speaker button in the top bar to mute or unmute.
+                      room, phases advance automatically — no host managing. The host&apos;s
+                      phone announces each turn out loud (&ldquo;Killer&apos;s turn&rdquo;,
+                      &ldquo;Doctor&apos;s turn&rdquo;, &ldquo;Police&apos;s turn&rdquo;);
+                      everyone else stays silent. Use the speaker button in the top bar to
+                      mute or unmute.
                     </p>
                   </CardContent>
                 </Card>
