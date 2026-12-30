@@ -502,6 +502,14 @@ function loadHostSession(): HostData | null {
         )
       : null;
     const previousSpecialRoles: Record<string, RoleId> = {};
+    // Fallback for older saves: the current roles are the last assigned special roles.
+    for (let index = 0; index < players.length; index += 1) {
+      const player = players[index];
+      const role = roles[index];
+      if (player && (role === 'killer' || role === 'doctor' || role === 'police')) {
+        previousSpecialRoles[player.id] = role;
+      }
+    }
     if (saved.previousSpecialRoles && typeof saved.previousSpecialRoles === 'object') {
       for (const player of players) {
         const role = saved.previousSpecialRoles[player.id];

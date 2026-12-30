@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { shuffled } from '@/lib/random';
 import {
   assignRoles,
@@ -64,6 +64,33 @@ function specialRoleMap(
     if (role && role !== 'civilian') map[name] = role;
   });
   return map;
+}
+
+const OFFLINE_ROLES_KEY = 'killer-game:offline-special-roles';
+
+function loadOfflineSpecialRoles(): Record<string, RoleId> {
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_ROLES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const roles: Record<string, RoleId> = {};
+    for (const [name, role] of Object.entries(parsed)) {
+      if (role === 'killer' || role === 'doctor' || role === 'police') {
+        roles[name] = role;
+      }
+    }
+    return roles;
+  } catch {
+    return {};
+  }
+}
+
+function saveOfflineSpecialRoles(roles: Record<string, RoleId>): void {
+  try {
+    window.localStorage.setItem(OFFLINE_ROLES_KEY, JSON.stringify(roles));
+  } catch {
+    // ignore storage failures
+  }
 }
 
 function initialOfflineState(): OfflineState {
@@ -166,7 +193,14 @@ function beginVote(state: OfflineState): OfflineState {
 }
 
 export function useOfflineGame() {
-  const [state, setState] = useState<OfflineState>(initialOfflineState);
+  const [state, setState] = useState<OfflineState>(() => ({
+    ...initialOfflineState(),
+    previousSpecialRoles: loadOfflineSpecialRoles(),
+  }));
+
+  useEffect(() => {
+    saveOfflineSpecialRoles(state.previousSpecialRoles);
+  }, [state.previousSpecialRoles]);
 
   const addPlayer = (raw: string) => {
     setState((current) => {
