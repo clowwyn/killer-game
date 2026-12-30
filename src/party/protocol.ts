@@ -102,7 +102,10 @@ export function partyLink(code: string): string | null {
 }
 
 /** Random role assignment: exactly one Killer, Doctor, Police, everyone else Civilian. */
-export function assignRoles(playerCount: number): RoleId[] {
+export function assignRoles(
+  playerCount: number,
+  previousRoles?: readonly (RoleId | null)[] | null,
+): RoleId[] {
   if (playerCount < MIN_PLAYERS) {
     throw new Error(`At least ${MIN_PLAYERS} players are required.`);
   }
@@ -112,7 +115,37 @@ export function assignRoles(playerCount: number): RoleId[] {
     'police',
     ...Array.from({ length: playerCount - 3 }, () => 'civilian' as const),
   ];
-  return shuffled(roles);
+  const previous =
+    previousRoles && previousRoles.length === playerCount
+      ? previousRoles.map((role) =>
+          role === 'killer' || role === 'doctor' || role === 'police' ? role : null,
+        )
+      : null;
+  if (!previous || previous.every((role) => role === null)) return shuffled(roles);
+
+  // Fairness: avoid handing a player the same special role two games in a row.
+  const valid = (candidate: RoleId[]) =>
+    candidate.every(
+      (role, index) => role === 'civilian' || previous[index] !== role,
+    );
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const candidate = shuffled(roles);
+    if (valid(candidate)) return candidate;
+  }
+
+  // Extremely unlikely fallback: at least make sure the Killer changes player.
+  const candidate = shuffled(roles);
+  const previousKiller = previous.indexOf('killer');
+  if (previousKiller >= 0 && candidate[previousKiller] === 'killer') {
+    const swapIndex = candidate.findIndex((_, index) => index !== previousKiller);
+    if (swapIndex >= 0) {
+      [candidate[previousKiller], candidate[swapIndex]] = [
+        candidate[swapIndex] as RoleId,
+        candidate[previousKiller] as RoleId,
+      ];
+    }
+  }
+  return candidate;
 }
 
 /* ------------------------------------------------------------------ */

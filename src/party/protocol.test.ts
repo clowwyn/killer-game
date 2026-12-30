@@ -38,6 +38,25 @@ describe('role assignment', () => {
     expect(MIN_PLAYERS).toBe(5);
     expect(() => assignRoles(4)).toThrow();
   });
+
+  it('shuffles roles again and avoids repeating a special role across games', () => {
+    for (let game = 0; game < 60; game += 1) {
+      const first = assignRoles(5);
+      expect(first.filter((role) => role === 'killer')).toHaveLength(1);
+      expect(first.filter((role) => role === 'doctor')).toHaveLength(1);
+      expect(first.filter((role) => role === 'police')).toHaveLength(1);
+      expect(first.filter((role) => role === 'civilian')).toHaveLength(2);
+      const second = assignRoles(5, first);
+      expect(second.filter((role) => role === 'killer')).toHaveLength(1);
+      expect(second.filter((role) => role === 'doctor')).toHaveLength(1);
+      expect(second.filter((role) => role === 'police')).toHaveLength(1);
+      first.forEach((role, index) => {
+        if (role !== 'civilian') {
+          expect(second[index]).not.toBe(role);
+        }
+      });
+    }
+  });
 });
 
 describe('night resolution', () => {

@@ -70,6 +70,8 @@ interface HostData {
   runoffCandidates: number[] | null;
   lastVote: VoteOutcome | null;
   gameOver: GameOverInfo | null;
+  /** Special role each player had last game (for fair, non-repeating role shuffles). */
+  previousSpecialRoles: Record<string, RoleId>;
 }
 
 interface SavedHost {
@@ -89,6 +91,7 @@ interface SavedHost {
   runoffCandidates: number[] | null;
   lastVote: VoteOutcome | null;
   gameOver: GameOverInfo | null;
+  previousSpecialRoles?: Record<string, RoleId>;
 }
 
 interface SavedGuest {
@@ -183,6 +186,19 @@ function yourVoteFor(data: HostData, index: number): number | null {
   if (!player) return null;
   const target = data.votes.get(player.id);
   return target !== undefined ? target : null;
+}
+
+function previousRolesForPlayers(data: HostData): (RoleId | null)[] {
+  return data.players.map((player) => data.previousSpecialRoles[player.id] ?? null);
+}
+
+function rememberSpecialRoles(data: HostData, roles: RoleId[]): void {
+  const next: Record<string, RoleId> = {};
+  data.players.forEach((player, index) => {
+    const role = roles[index];
+    if (role && role !== 'civilian') next[player.id] = role;
+  });
+  data.previousSpecialRoles = next;
 }
 
 function isNightActor(data: HostData, index: number): boolean {
@@ -403,6 +419,7 @@ function saveHostSession(data: HostData): void {
       runoffCandidates: data.runoffCandidates,
       lastVote: data.lastVote,
       gameOver: data.gameOver,
+      previousSpecialRoles: data.previousSpecialRoles,
     };
     window.localStorage.setItem(HOST_STORAGE_KEY, JSON.stringify(saved));
   } catch {
@@ -484,6 +501,15 @@ function loadHostSession(): HostData | null {
             Number.isInteger(index) && index >= 0 && index < players.length,
         )
       : null;
+    const previousSpecialRoles: Record<string, RoleId> = {};
+    if (saved.previousSpecialRoles && typeof saved.previousSpecialRoles === 'object') {
+      for (const player of players) {
+        const role = saved.previousSpecialRoles[player.id];
+        if (role === 'killer' || role === 'doctor' || role === 'police') {
+          previousSpecialRoles[player.id] = role;
+        }
+      }
+    }
 
     return {
       mode,
@@ -502,6 +528,7 @@ function loadHostSession(): HostData | null {
       runoffCandidates: runoffCandidates && runoffCandidates.length > 1 ? runoffCandidates : null,
       lastVote: saved.lastVote ?? null,
       gameOver: saved.gameOver ?? null,
+      previousSpecialRoles,
     };
   } catch {
     return null;
@@ -822,6 +849,7 @@ export function useParty(): PartyApi {
           runoffCandidates: null,
           lastVote: null,
           gameOver: null,
+          previousSpecialRoles: {},
         };
         // Reconnecting players must send a fresh hello; no stale peer conns.
         data.players.forEach((player) => {
@@ -1189,7 +1217,9 @@ export function useParty(): PartyApi {
   const hostStartGame = () => {
     const data = hostRef.current;
     if (!data || data.phase !== 'lobby' || data.players.length < MIN_PLAYERS) return;
-    data.roles = assignRoles(data.players.length);
+    const previous = previousRolesForPlayers(data);
+    data.roles = assignRoles(data.players.length, previous);
+    rememberSpecialRoles(data, data.roles);
     data.alive = data.players.map(() => true);
     data.round = 1;
     data.ready = new Set();
@@ -1318,7 +1348,9 @@ export function useParty(): PartyApi {
         (data.lastNight?.kind === 'policeCaught' || data.lastNight?.kind === 'killerDied')) ||
       (data.phase === 'voteResult' && data.lastVote?.kind === 'killerOut');
     if (!allowed) return;
-    data.roles = assignRoles(data.players.length);
+    const previous = previousRolesForPlayers(data);
+    data.roles = assignRoles(data.players.length, previous);
+    rememberSpecialRoles(data, data.roles);
     data.alive = data.players.map(() => true);
     data.round = 1;
     data.ready = new Set();

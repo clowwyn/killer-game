@@ -50,6 +50,20 @@ export interface OfflineState {
   voterPos: number;
   lastVote: VoteOutcome | null;
   gameOver: GameOverInfo | null;
+  /** Special role each player had last game (for fair, non-repeating role shuffles). */
+  previousSpecialRoles: Record<string, RoleId>;
+}
+
+function specialRoleMap(
+  players: readonly string[],
+  roles: readonly RoleId[],
+): Record<string, RoleId> {
+  const map: Record<string, RoleId> = {};
+  players.forEach((name, index) => {
+    const role = roles[index];
+    if (role && role !== 'civilian') map[name] = role;
+  });
+  return map;
 }
 
 function initialOfflineState(): OfflineState {
@@ -73,6 +87,7 @@ function initialOfflineState(): OfflineState {
     voterPos: 0,
     lastVote: null,
     gameOver: null,
+    previousSpecialRoles: {},
   };
 }
 
@@ -190,11 +205,14 @@ export function useOfflineGame() {
       if (current.players.length < MIN_PLAYERS) return current;
       const count = current.players.length;
       const roleOrder = shuffled(Array.from({ length: count }, (_, index) => index));
+      const previous = current.players.map((name) => current.previousSpecialRoles[name] ?? null);
+      const roles = assignRoles(count, previous);
       return {
         ...initialOfflineState(),
         players: current.players,
         phase: 'roles',
-        roles: assignRoles(count),
+        roles,
+        previousSpecialRoles: specialRoleMap(current.players, roles),
         alive: Array.from({ length: count }, () => true),
         round: 1,
         roleOrder,
@@ -337,11 +355,14 @@ export function useOfflineGame() {
         (current.phase === 'voteResult' && current.lastVote?.kind === 'killerOut');
       if (!allowed) return current;
       const count = current.players.length;
+      const previous = current.players.map((name) => current.previousSpecialRoles[name] ?? null);
+      const roles = assignRoles(count, previous);
       return {
         ...initialOfflineState(),
         players: current.players,
         phase: 'roles',
-        roles: assignRoles(count),
+        roles,
+        previousSpecialRoles: specialRoleMap(current.players, roles),
         alive: Array.from({ length: count }, () => true),
         round: 1,
         roleOrder: shuffled(Array.from({ length: count }, (_, index) => index)),
@@ -354,6 +375,7 @@ export function useOfflineGame() {
     setState((current) => ({
       ...initialOfflineState(),
       players: current.players,
+      previousSpecialRoles: current.previousSpecialRoles,
     }));
   };
 
