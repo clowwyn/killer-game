@@ -1,1 +1,1 @@
-58423078fe6d7fd134c440f3d2c2d45aa58a41cd7b8868891d18c6510f996a9e  OneNight-android-debug.apk
+48fc45a5887e64ad2cd2d88828843f8323c801106f06947a8ac2b2dc08d257f5  OneNight-android-debug.apk
